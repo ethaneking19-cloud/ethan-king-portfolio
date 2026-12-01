@@ -24,6 +24,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const CONTENT_DIR = path.join(ROOT, 'src', 'content', 'projects')
 const BASE_URL = (process.env.SMOKE_BASE_URL || 'http://127.0.0.1:4321').replace(/\/+$/, '')
 const BASE_ORIGIN = new URL(BASE_URL).origin
+const EXPLICIT_BASE = Boolean(process.env.SMOKE_BASE_URL)
 
 const MARKERS = {
   'cdec-website': 'CDEC',
@@ -105,7 +106,16 @@ function stopPreview() {
 }
 
 async function ensureBase() {
-  if (await isBaseUp()) return
+  if (await isBaseUp()) {
+    // A stale preview on 4321 must not make the suite pass against the wrong
+    // build. Only an explicitly selected server is reused.
+    if (!EXPLICIT_BASE) {
+      throw new Error(
+        `a server is already running at ${BASE_URL}; stop it or set SMOKE_BASE_URL to use that exact server`,
+      )
+    }
+    return
+  }
 
   const distWork = path.join(ROOT, 'dist', 'work', 'index.html')
   if (!fs.existsSync(distWork)) {
@@ -143,6 +153,19 @@ function findChrome() {
     throw new Error('Chrome or Edge was not found; set CHROME_PATH to its executable.')
   }
   return found
+}
+
+function isExpectedLocalConsoleError(error) {
+  try {
+    const url = new URL(error.url)
+    return (
+      (url.hostname === '127.0.0.1' || url.hostname === 'localhost') &&
+      url.pathname === '/api/content' &&
+      /404|not found/i.test(error.text)
+    )
+  } catch {
+    return false
+  }
 }
 
 function demoUrlFilter(project) {
@@ -236,7 +259,7 @@ async function checkDemo(browser, project) {
   page.on('pageerror', (error) => pageErrors.push(error.message))
   page.on('console', (message) => {
     if (message.type() === 'error') {
-      consoleErrors.push(`${message.location().url || 'inline'}: ${message.text()}`)
+      consoleErrors.push({ url: message.location().url || 'inline', text: message.text() })
     }
   })
   page.on('requestfailed', (request) => {
@@ -304,10 +327,17 @@ async function checkDemo(browser, project) {
     if (failedRequests.length) throw new Error(`failed demo request: ${failedRequests[0]}`)
     if (badResponses.length) throw new Error(`demo asset returned ${badResponses[0]}`)
 
+    const unexpectedConsoleErrors = consoleErrors.filter(
+      (error) => !isExpectedLocalConsoleError(error),
+    )
+    if (unexpectedConsoleErrors.length) {
+      throw new Error(`console error: ${unexpectedConsoleErrors[0].text}`)
+    }
+
     const phoneViewport =
       project.device === 'mobile' ? await checkPhoneViewport(page, iframe, frame) : null
 
-    return { consoleErrors, phoneViewport }
+    return { phoneViewport }
   } finally {
     await context.close()
   }
@@ -328,14 +358,11 @@ async function main() {
     for (const project of projects) {
       const started = Date.now()
       try {
-        const { consoleErrors, phoneViewport } = await checkDemo(browser, project)
+        const { phoneViewport } = await checkDemo(browser, project)
         const phone = phoneViewport
           ? ` [phone ${phoneViewport.width}×${phoneViewport.height}, desktop + narrow]`
           : ''
         console.log(`✓ ${project.slug} (${Date.now() - started} ms)${phone}`)
-        if (consoleErrors.length) {
-          console.warn(`  ! ${consoleErrors.length} console error(s); first: ${consoleErrors[0]}`)
-        }
       } catch (error) {
         failures.push(`${project.slug}: ${error.message}`)
         console.error(`✗ ${project.slug}: ${error.message}`)

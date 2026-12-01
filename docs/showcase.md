@@ -176,7 +176,9 @@ npm run smoke
 This builds the site, runs the browser CSP regression check, then starts `astro preview`
 on `127.0.0.1:4321` when nothing is already running there, and drives the installed Chrome
 or Edge through `playwright-core`. It does not download a browser; set `CHROME_PATH` if the
-browser is not in a standard location.
+browser is not in a standard location. If a server is already listening on 4321 or 8787,
+the runner stops with an error instead of trusting a possibly stale build; pass
+`SMOKE_BASE_URL` or `CSP_BASE_URL` to explicitly select an existing server.
 
 The CSP check runs separately from the preview because Astro preview does not apply
 Cloudflare's `_headers` file. It starts a local Worker with `wrangler dev` on
@@ -194,8 +196,10 @@ CSP_BASE_URL=https://ethan-king-portfolio.judson-rec.workers.dev npm run csp
 ```
 
 For every case study it checks the iframe's `src`, waits for a demo-specific marker inside
-the iframe, and fails on uncaught page errors, 4xx/5xx demo assets, or failed demo
-requests. For mobile demos it also requires the phone shell, checks the 390 × 844 app
+the iframe, and fails on uncaught page errors, console errors, 4xx/5xx demo assets, or
+failed demo requests. The one expected exception is the local Astro preview's 404 for
+Gather's `/api/content` endpoint; explicit live targets never get that exemption. For
+mobile demos it also requires the phone shell, checks the 390 × 844 app
 viewport at desktop width, then resizes the page to 390px and requires the same viewport
 with no horizontal overflow. Set `SMOKE_BASE_URL` to point the demo smoke at an existing
 server; Judson's CSP currently allows `http://127.0.0.1:4321`. When testing the full live

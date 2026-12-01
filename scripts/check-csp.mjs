@@ -27,6 +27,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const BASE_URL = (process.env.CSP_BASE_URL || 'http://127.0.0.1:8787').replace(/\/+$/, '')
 const BASE_ORIGIN = new URL(BASE_URL).origin
 const BASE_HOST = new URL(BASE_URL).hostname
+const EXPLICIT_BASE = Boolean(process.env.CSP_BASE_URL)
 
 const TRANSITIONS = ['/work/', '/about/', '/contact/']
 
@@ -100,7 +101,16 @@ function stopWorker() {
 }
 
 async function ensureBase() {
-  if (await isBaseUp()) return
+  if (await isBaseUp()) {
+    // Do not trust a process merely because it owns the default port: it may
+    // be an old build and would hide a regression.
+    if (!EXPLICIT_BASE) {
+      throw new Error(
+        `a server is already running at ${BASE_URL}; stop it or set CSP_BASE_URL to use that exact deployment`,
+      )
+    }
+    return
+  }
 
   if (BASE_HOST !== '127.0.0.1' && BASE_HOST !== 'localhost') {
     throw new Error(`CSP_BASE_URL is not reachable: ${BASE_URL}`)
