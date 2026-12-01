@@ -173,9 +173,24 @@ rewritten in place, and sharp is given no backslash paths.
 npm run smoke
 ```
 
-This builds the site, starts `astro preview` on `127.0.0.1:4321` when nothing is already
-running there, and drives the installed Chrome or Edge through `playwright-core`. It does
-not download a browser; set `CHROME_PATH` if the browser is not in a standard location.
+This builds the site, runs the browser CSP regression check, then starts `astro preview`
+on `127.0.0.1:4321` when nothing is already running there, and drives the installed Chrome
+or Edge through `playwright-core`. It does not download a browser; set `CHROME_PATH` if the
+browser is not in a standard location.
+
+The CSP check runs separately from the preview because Astro preview does not apply
+Cloudflare's `_headers` file. It starts a local Worker with `wrangler dev` on
+`127.0.0.1:8787` when needed, or checks the deployment passed in `CSP_BASE_URL` or
+`SMOKE_BASE_URL`. It discovers portfolio routes from the built HTML, requires a hash-pinned
+`script-src` (and `script-src-elem` when present), rejects `data:`, `unsafe-inline` and
+`unsafe-eval`, requires `script-src-attr 'none'`, and fails on any
+`securitypolicyviolation` for a script directive across every route, the synthetic 404, and
+ClientRouter transitions. Run only that check with:
+
+```bash
+npm run csp
+CSP_BASE_URL=https://ethan-king-portfolio.judson-rec.workers.dev npm run csp
+```
 
 For every case study it checks the iframe's `src`, waits for a demo-specific marker inside
 the iframe, and fails on uncaught page errors, 4xx/5xx demo assets, or failed demo
