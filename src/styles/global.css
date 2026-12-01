@@ -962,6 +962,119 @@ body {
 }
 
 /* ============================================================
+   Contact form
+   ============================================================ */
+.contact-form-wrap {
+  max-width: 760px;
+  margin-top: clamp(48px, 7vw, 76px);
+  padding-top: 26px;
+  border-top: 1px solid var(--rule);
+}
+
+.contact-form-title {
+  margin-top: 16px;
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: clamp(1.7rem, 3.6vw, 2.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.022em;
+  max-width: 22ch;
+}
+
+.contact-form-intro {
+  margin-top: 14px;
+  max-width: 48ch;
+  color: var(--muted);
+}
+
+.contact-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 24px;
+  margin-top: 30px;
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+}
+
+.field-wide,
+.contact-form-foot,
+.contact-form-note {
+  grid-column: 1 / -1;
+}
+
+.field label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  background: var(--paper-2);
+  color: var(--ink);
+  font: inherit;
+}
+
+.field textarea {
+  min-height: 140px;
+  resize: vertical;
+}
+
+.field input:focus,
+.field textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.contact-form-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+}
+
+.contact-form-status {
+  color: var(--muted);
+}
+
+.contact-form-status[data-state='error'] {
+  color: var(--accent);
+}
+
+.contact-form-status[data-state='ok'] {
+  color: var(--ink);
+}
+
+.contact-form-note {
+  color: var(--muted);
+}
+
+/* Off-screen rather than display:none: bots skip what is not rendered. */
+.hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+@media (max-width: 620px) {
+  .contact-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ============================================================
    Footer
    ============================================================ */
 .site-footer {
@@ -1432,6 +1545,7 @@ body::after {
   .next,
   .pager,
   .story-num,
+  .contact-form-wrap,
   .back,
   .chips,
   .row-arrow,

@@ -34,9 +34,123 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       </a>
     </div>
 
+    <section class="contact-form-wrap" aria-labelledby="message-heading">
+      <p class="kicker">Or send a message</p>
+      <h2 class="contact-form-title" id="message-heading">Tell me what you have in mind.</h2>
+      <p class="contact-form-intro">
+        A sentence or two is enough. I reply within two working days, including the ones
+        that turn into a no.
+      </p>
+
+      <form class="contact-form" action="/api/contact" method="post" data-contact-form>
+        <div class="field">
+          <label for="contact-name">Name</label>
+          <input
+            id="contact-name"
+            name="name"
+            type="text"
+            autocomplete="name"
+            maxlength="80"
+            required
+          />
+        </div>
+        <div class="field">
+          <label for="contact-email">Email</label>
+          <input
+            id="contact-email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            maxlength="200"
+            required
+          />
+        </div>
+        <div class="field field-wide">
+          <label for="contact-message">Message</label>
+          <textarea
+            id="contact-message"
+            name="message"
+            rows="6"
+            minlength="10"
+            maxlength="4000"
+            required
+          ></textarea>
+        </div>
+
+        <div class="hp" aria-hidden="true">
+          <label for="contact-website">Website</label>
+          <input
+            id="contact-website"
+            name="website"
+            type="text"
+            tabindex="-1"
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="contact-form-foot">
+          <button class="live-link" type="submit">Send message</button>
+          <p class="contact-form-status mono" data-contact-status role="status" aria-live="polite"></p>
+        </div>
+
+        <p class="contact-form-note mono">
+          Your note is stored privately so I can reply — no newsletter, no sharing.
+        </p>
+      </form>
+    </section>
+
     <p class="mono" style="margin-top: 40px;">
       Available for project work — spring 2027<br />
       Based in Nashville, TN, working remotely
     </p>
   </section>
 </BaseLayout>
+
+<script>
+  function setupContactForm() {
+    const form = document.querySelector('[data-contact-form]');
+    const status = document.querySelector('[data-contact-status]');
+    if (!form || !status) return;
+
+    function setStatus(text, state = 'pending') {
+      status.textContent = text;
+      status.dataset.state = state;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('sent') === '1') {
+      setStatus('Thanks — your message is in. I usually reply within two working days.', 'ok');
+    } else if (params.get('error')) {
+      setStatus(params.get('error'), 'error');
+    }
+
+    if (form.dataset.bound) return;
+    form.dataset.bound = 'true';
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const button = form.querySelector('button[type="submit"]');
+      if (button) button.disabled = true;
+      setStatus('Sending…');
+
+      try {
+        const response = await fetch(form.action, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(Object.fromEntries(new FormData(form))),
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error || 'The message could not be sent.');
+        form.reset();
+        setStatus('Thanks — your message is in. I usually reply within two working days.', 'ok');
+        window.history.replaceState({}, '', '/contact/');
+      } catch (error) {
+        setStatus(error instanceof Error ? error.message : 'The message could not be sent.', 'error');
+      } finally {
+        if (button) button.disabled = false;
+      }
+    });
+  }
+
+  document.addEventListener('astro:page-load', setupContactForm);
+</script>

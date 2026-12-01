@@ -1,10 +1,20 @@
 {
-  // Static Astro build served straight from Workers assets.
+  // Static Astro build served from Workers assets, plus a D1-backed contact form.
   "name": "ethan-king-portfolio",
+  "main": "worker.js",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
     "not_found_handling": "404-page",
     "html_handling": "auto-trailing-slash",
+    // The contact endpoint must reach the Worker; every other path is an asset.
+    "run_worker_first": ["/api/*"],
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ethan-king-portfolio-contact",
+      "database_id": "e44d60c8-379a-4232-b729-fbd8809a9719",
+    },
+  ],
 }

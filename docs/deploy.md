@@ -4,7 +4,7 @@
 
 Cloudflare Worker `ethan-king-portfolio`, on the Cloudflare account with the
 `judson-rec` Workers subdomain. Static build from `dist/` served as Workers
-assets — no server code, no bindings.
+assets, plus one Worker route for the contact form and its D1 binding.
 
 ## Config
 
@@ -13,12 +13,21 @@ assets — no server code, no bindings.
 ```jsonc
 {
   "name": "ethan-king-portfolio",
+  "main": "worker.js",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
     "not_found_handling": "404-page",
-    "html_handling": "auto-trailing-slash"
-  }
+    "html_handling": "auto-trailing-slash",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ethan-king-portfolio-contact",
+      "database_id": "e44d60c8-379a-4232-b729-fbd8809a9719"
+    }
+  ]
 }
 ```
 
@@ -141,7 +150,8 @@ sed -i 's|images/NoMoreWrinkledClothes\.jpg|images/NoMoreWrinkledClothesHome.jpg
 `sites.manifest.json` + `worker.js` describe the same build for Freebuff Sites
 (Cloudflare-hosted, address `ethan-king-portfolio-6811w7.freebuff.site`). That
 deployment is currently unpublished; it is not needed while the Worker is the
-live host.
+live host. The manifest has no D1 binding, so the contact endpoint returns 503
+there while the static pages keep rendering.
 
 ## Headers and analytics
 
@@ -160,6 +170,30 @@ PUBLIC_CF_BEACON_TOKEN=your-token npm run deploy
 `BaseLayout.astro` renders the beacon only when that variable is present, so an
 ordinary build makes no third-party request. The token is public by design — it
 identifies the site and grants nothing.
+
+## Contact form
+
+`/contact/` posts to `/api/contact` in `worker.js`. The Worker validates the
+message, hashes the sender IP with `CONTACT_SALT` for a two-per-minute limit, and
+stores it in D1 (`DB` → `ethan-king-portfolio-contact`). The form works without
+JavaScript through a normal form POST plus a 303 redirect to `/contact/thanks/`
+(which is `noindex`); the browser script upgrades it to an inline fetch and
+status message. No email address is exposed.
+
+- Schema: `db/contact.sql`. Apply it with `npm run contact:schema`; for local
+  workerd use `npm run contact:schema:local` after `wrangler dev` has created
+  the local database.
+- Read submissions: `npm run messages` (latest 50, newest first).
+- Local preview of the API needs `wrangler dev`, not `astro dev`, because the
+  endpoint lives in the Worker.
+- Spam controls: off-screen honeypot field, 4,000-character message cap,
+  12 KB request cap, and the per-IP limit. There is no captcha, so a determined
+  bot can still get through; the D1 inbox is easy to clean with one SQL delete.
+- Secret: `wrangler secret put CONTACT_SALT` salts the IP hash used for rate
+  limiting. Without it the form still works, but the hash is less private.
+- Notifications: the form only writes to D1. `npm run messages` prints the latest
+  50. An email or push provider can be added after the insert later; the form and
+  the stored message do not depend on it.
 
 ## Print
 

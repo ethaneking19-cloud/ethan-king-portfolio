@@ -7,11 +7,13 @@ import { ClientRouter } from 'astro:transitions';
 interface Props {
   title: string;
   description?: string;
+  noindex?: boolean;
 }
 
 const {
   title,
   description = 'Web applications for churches, ministries and small businesses — designed and built end to end.',
+  noindex = false,
 } = Astro.props;
 
 const siteName = 'Ethan King';
@@ -35,6 +37,7 @@ const beaconToken = import.meta.env.PUBLIC_CF_BEACON_TOKEN;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
     <meta name="theme-color" content="#f2efe9" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={pageTitle} />
