@@ -1,0 +1,31 @@
+/* Injected by the portfolio's build-lighthouse-demo.mjs. */
+.demo-banner {
+  position: relative;
+  z-index: 90;
+  padding: 9px 16px;
+  background: #111827;
+  color: #fff;
+  text-align: center;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+}
+
+.demo-banner::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #d8a44a;
+  vertical-align: 1px;
+}
+
+@media print {
+  .demo-banner {
+    display: none;
+  }
+}

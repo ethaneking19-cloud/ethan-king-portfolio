@@ -1,9 +1,16 @@
 # The /showcase demos
 
-`public/showcase/` holds **build output**, not source. Three case studies embed a working
-copy of their app inside an iframe (`src/components/DemoFrame.astro`), and those copies are
-checked in here so the portfolio stays deployable as plain static files — no extra hosts,
-no CORS, no dead iframes if a project's own deployment goes dark.
+`public/showcase/` holds **build output**, not source. All six case studies now open with a
+working demo inside an iframe (`src/components/DemoFrame.astro`). Four are static builds
+checked in here, so the portfolio stays deployable as plain files — no extra hosts, no CORS,
+no dead iframes if a project's own deployment goes dark. Judson Rec is server-rendered and
+writes to D1, so it embeds a separate demo Worker; Realtor Site Builder frames its live
+deployment.
+
+Judson Rec and Gather are presented at a fixed 390 × 844 app viewport in a device shell
+(`demo.device: 'mobile'`) so their mobile layouts are what visitors see. On narrow pages
+the shell scales down rather than narrowing the app viewport. The other demos use the
+desktop browser frame.
 
 Because it is build output, never edit a file under `public/showcase/` by hand. Change the
 source project, then regenerate with `node scripts/build-showcase.mjs <name>`.
@@ -13,14 +20,12 @@ source project, then regenerate with `node scripts/build-showcase.mjs <name>`.
 | CDEC | `cdec/` | [github.com/ethaneking19-cloud/cdec-website](https://github.com/ethaneking19-cloud/cdec-website) | Static site: clone, copy the pages. |
 | No More Everyday Problems | `no-more-everyday-problems/` | [github.com/ethaneking19-cloud/no-more-everyday-problems](https://github.com/ethaneking19-cloud/no-more-everyday-problems) | Static site: clone, copy, prune unused images, recompress. |
 | Gather | `gather/` | local `Calvary College CLT App` repo | Vite build with no Supabase keys, plus a temporary sign-in patch. |
+| Lighthouse Ministry Hub | `lighthouse-ministry-hub/` | local `New project` checkout | Static copy with Supabase disabled, fictional sample roster, auto demo staff, banner. |
+| Judson Rec | — (external) | local `Judson Rec App` checkout | Next.js/OpenNext build with `DEMO_DATA=on`, a separate D1, and a CSP frame allowlist. |
 
-The other three case studies are **not** bundled:
-
-- **Realtor Site Builder** — the live `*.pages.dev` deployment is the demo and it frames fine.
-- **Judson Rec** — sends `x-frame-options: SAMEORIGIN`, so it cannot be framed; the case
-  study uses a captured screen tour instead.
-- **Lighthouse Ministry Hub** — login-gated; a sign-in form in a frame reads as broken, so
-  it links out.
+Realtor Site Builder is the one case study that uses its live deployment instead of a
+checked-in copy — it frames fine from `*.pages.dev`. Judson Rec is also external, from a
+dedicated demo Worker; see below.
 
 ## Running it
 
@@ -28,13 +33,15 @@ The other three case studies are **not** bundled:
 node scripts/build-showcase.mjs cdec      # one demo
 node scripts/build-showcase.mjs gather
 node scripts/build-showcase.mjs nmep
+node scripts/build-lighthouse-demo.mjs   # hub demo (local checkout)
 node scripts/build-showcase.mjs optimize  # just recompress bundled images
 node scripts/build-showcase.mjs verify    # every reference resolves, exact casing
-node scripts/build-showcase.mjs all       # every demo, then images, then verify
+node scripts/build-showcase.mjs all       # cloned demos, then images, then verify
 ```
 
 Requires `git` on PATH and network access for the two clones. `sharp` comes with Astro's
-image pipeline, so there is nothing to install.
+image pipeline. The Lighthouse builder uses it when available and falls back to copying
+the original banner if it is not.
 
 The Gather build needs its local checkout. It looks at `GATHER_SRC`, falling back to
 `C:\Users\187ki\OneDrive\Documents\Calvary College CLT App`:
@@ -78,6 +85,61 @@ at all — it needs a way to pick who you are.
 The app repo is left exactly as it was found. The base path matters: without
 `--base=/showcase/gather/` every asset resolves from `/` and the iframe loads a blank page.
 
+## The Lighthouse Ministry Hub demo
+
+The deployed hub is a static SPA with a Supabase staff gate.
+`scripts/build-lighthouse-demo.mjs` reads the local checkout and writes a separate copy
+under `public/showcase/lighthouse-ministry-hub/`:
+
+- writes an empty `supabase-config.js` and removes the Supabase CDN script, so the demo
+  cannot reach the production project
+- seeds the fictional roster from `sample-data/sample-roster-backup.json` into
+  `localStorage` on first load
+- auto-signs in as the demo staff account (`Ethan` / `2019`) and shows a
+  `Demo — sample data` banner
+- leaves the source checkout untouched
+
+```bash
+LIGHTHOUSE_SRC="C:/Users/187ki/OneDrive/Documents/New project" \
+  node scripts/build-lighthouse-demo.mjs
+```
+
+`LIGHTHOUSE_SRC` falls back to `~/OneDrive/Documents/New project`; Git Bash `/c/...` paths
+are normalized too. The short form is `npm run showcase:lighthouse`. The output is about
+2.2 MB and contains no production Supabase URL or key. Demo changes persist in the
+browser's local storage until site data is cleared. The builder writes a scratch copy and
+swaps it in only after verification, so a failed rebuild leaves the previous demo intact.
+
+## The Judson Rec demo Worker
+
+Judson Rec is a server-rendered Next.js/OpenNext app, and Roll Call writes answers to D1,
+so a static copy would not be the app. The case study embeds a separate free Worker:
+
+- `https://judson-rec-demo.judson-rec.workers.dev`
+- D1 database `judson-rec-demo`, separate from production `judson-rec`
+- `DEMO_DATA=on` applies the sample seed to that database
+- `DEMO_FRAME_ORIGINS` swaps `X-Frame-Options` for `Content-Security-Policy:
+  frame-ancestors ...` and adds `X-Robots-Tag: noindex`; production builds leave it unset
+  and keep `X-Frame-Options: SAMEORIGIN`
+
+From the local checkout:
+
+```bash
+node scripts/patch-opennext.mjs
+SITE_URL=https://judson-rec-demo.judson-rec.workers.dev \
+DEMO_DATA=on \
+DEMO_FRAME_ORIGINS="https://ethan-king-portfolio.judson-rec.workers.dev https://ethan-king-portfolio-6811w7.freebuff.site http://localhost:4321 http://127.0.0.1:4321" \
+  npx opennextjs-cloudflare build
+rm -rf .deploy-build/judson-demo
+cp -a .open-next .deploy-build/judson-demo
+npx wrangler deploy --config wrangler.demo.jsonc
+```
+
+The demo build uses the working copy's `next.config.ts` header branch and
+`wrangler.demo.jsonc`; the production Worker keeps its own vars, D1, and frame rule. The
+demo database starts empty and seeds itself on first request, so visitor RSVPs never touch
+the ministry's real headcounts.
+
 ## Two source bugs the build repairs
 
 - **Wrong filename casing.** The No More Everyday Problems pages link
@@ -105,12 +167,22 @@ Two Windows details are baked into the script because both crashed it once: libv
 path open, so images are read into a buffer and written through a temp file instead of being
 rewritten in place, and sharp is given no backslash paths.
 
-## Checking a regenerated demo
+## Checking the six demos
 
 ```bash
-npm run build
-curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:4321/showcase/gather/index.html
+npm run smoke
 ```
 
-Then open the case study and confirm the iframe actually renders the app — a 200 on the
-HTML says nothing about whether the hashed asset paths resolved.
+This builds the site, starts `astro preview` on `127.0.0.1:4321` when nothing is already
+running there, and drives the installed Chrome or Edge through `playwright-core`. It does
+not download a browser; set `CHROME_PATH` if the browser is not in a standard location.
+
+For every case study it checks the iframe's `src`, waits for a demo-specific marker inside
+the iframe, and fails on uncaught page errors, 4xx/5xx demo assets, or failed demo
+requests. For mobile demos it also requires the phone shell, checks the 390 × 844 app
+viewport at desktop width, then resizes the page to 390px and requires the same viewport
+with no horizontal overflow. Set `SMOKE_BASE_URL` to use an existing server; Judson's CSP
+currently allows `http://127.0.0.1:4321`.
+
+The site is built first, because a 200 on the case-study HTML says nothing about whether
+the iframe itself rendered.

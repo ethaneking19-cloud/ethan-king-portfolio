@@ -14,6 +14,11 @@ cover: './images/lighthouse-cover.jpg'
 coverAlt: 'A church at sunset with an open book in the foreground'
 links:
   live: 'https://lighthouse-ministry-hub.netlify.app'
+demo:
+  embed: '/showcase/lighthouse-ministry-hub/index.html'
+  label: 'Demo — sample data'
+  note: 'A self-contained copy with fictional sample data. It opens already signed in as the demo staff account (Ethan / 2019), and changes stay in your browser. The live app is login-gated.'
+  height: 860
 ---
 
 ## The problem

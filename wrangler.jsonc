@@ -5,10 +5,13 @@
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     "not_found_handling": "404-page",
     "html_handling": "auto-trailing-slash",
-    // The contact endpoint must reach the Worker; every other path is an asset.
-    "run_worker_first": ["/api/*"],
+    // The Worker handles the contact endpoint and missing pages. It still
+    // hands normal assets to ASSETS, but needs the 404 path so it can attach
+    // the same CSP that portfolio routes get from _headers.
+    "run_worker_first": ["/*"],
   },
   "d1_databases": [
     {

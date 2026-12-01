@@ -18,7 +18,7 @@ demo:
   embed: '/showcase/gather/index.html'
   label: 'Demo — no account'
   note: 'A browser-only build with fictional data. Pick any of the five sample leaders to sign in; everything you tap stays in your browser.'
-  height: 780
+  device: 'mobile'
 ---
 
 ## The problem

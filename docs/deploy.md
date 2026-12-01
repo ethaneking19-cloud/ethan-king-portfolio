@@ -4,7 +4,8 @@
 
 Cloudflare Worker `ethan-king-portfolio`, on the Cloudflare account with the
 `judson-rec` Workers subdomain. Static build from `dist/` served as Workers
-assets, plus one Worker route for the contact form and its D1 binding.
+assets, with the Worker also handling the contact form and the 404 fallback so
+both carry the portfolio's security policy.
 
 ## Config
 
@@ -17,9 +18,10 @@ assets, plus one Worker route for the contact form and its D1 binding.
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     "not_found_handling": "404-page",
     "html_handling": "auto-trailing-slash",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/*"]
   },
   "d1_databases": [
     {
@@ -33,6 +35,8 @@ assets, plus one Worker route for the contact form and its D1 binding.
 
 `404-page` serves the generated `404.html` for unknown paths;
 `auto-trailing-slash` maps `/work/` and `/work/index.html` onto the same file.
+The Worker fetches the canonical `/404` asset for unknown paths so the response
+keeps the same CSP, HSTS and framing headers as the rest of the portfolio.
 
 ## Redeploy
 
@@ -145,6 +149,15 @@ sed -i 's/\(shoe_fresh_cover\|alarm_cover\|cables_cover\|steamer_cover\)\.svg/\1
 sed -i 's|images/NoMoreWrinkledClothes\.jpg|images/NoMoreWrinkledClothesHome.jpg|g' no-more-wrinkled-clothes.html
 ```
 
+## Third Worker — Judson Rec demo
+
+**Live:** https://judson-rec-demo.judson-rec.workers.dev
+
+Separate from the production `judson-rec` Worker and database. It runs the same app with
+`DEMO_DATA=on`, a dedicated D1 database, and a CSP `frame-ancestors` allowlist for this
+portfolio. Rebuild it from the local Judson checkout with `wrangler.demo.jsonc`; see
+`docs/showcase.md` for the build command and header details.
+
 ## Fallback host
 
 `sites.manifest.json` + `worker.js` describe the same build for Freebuff Sites
@@ -156,9 +169,14 @@ there while the static pages keep rendering.
 ## Headers and analytics
 
 `public/_headers` sets `nosniff`, a strict referrer policy, `SAMEORIGIN` framing
-(the case-study demos are same-origin iframes), a tight permissions policy, and a
-one-year immutable cache for `/_astro/*` (Astro fingerprints those filenames).
-Workers Static Assets applies the file at deploy time and does not serve it.
+for the portfolio itself (child demos may be same-origin or a separate Worker that
+allows this origin), a tight permissions policy, HSTS, and a one-year immutable
+cache for `/_astro/*` (Astro fingerprints those filenames). Portfolio routes get a
+hash-based Content-Security-Policy; `scripts/security-headers.mjs` fills in the
+hashes after each build. The bundled demos under `/showcase/*` intentionally do
+not get that CSP because they have their own inline scripts and APIs; they still
+get `X-Robots-Tag: noindex, nofollow`. Workers Static Assets applies the file at
+deploy time and does not serve it.
 
 Cloudflare Web Analytics is free and cookieless. Create a Web Analytics site for
 the Worker in the dashboard, then build with its beacon token:
@@ -187,8 +205,10 @@ status message. No email address is exposed.
 - Local preview of the API needs `wrangler dev`, not `astro dev`, because the
   endpoint lives in the Worker.
 - Spam controls: off-screen honeypot field, 4,000-character message cap,
-  12 KB request cap, and the per-IP limit. There is no captcha, so a determined
-  bot can still get through; the D1 inbox is easy to clean with one SQL delete.
+  12 KB request cap, and the per-IP limit. A request without a declared
+  `Content-Length` is rejected with 411 rather than buffered as an unbounded
+  chunked stream. There is no captcha, so a determined bot can still get through;
+  the D1 inbox is easy to clean with one SQL delete.
 - Secret: `wrangler secret put CONTACT_SALT` salts the IP hash used for rate
   limiting. Without it the form still works, but the hash is less private.
 - Notifications: the form only writes to D1. `npm run messages` prints the latest

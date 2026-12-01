@@ -1,44 +1,90 @@
 ---
+type Device = 'desktop' | 'mobile';
+
 interface Props {
   src: string;
   title: string;
   label?: string;
   note?: string;
   height?: number;
+  /** Mobile demos render at a phone-sized viewport inside a device shell. */
+  device?: Device;
 }
 
-const { src, title, label = 'Live demo', note, height = 680 } = Astro.props;
+const { src, title, label = 'Live demo', note, height = 680, device = 'desktop' } = Astro.props;
+const isMobile = device === 'mobile';
+const PHONE_HEIGHT = 844;
 
 const display = src.startsWith('http') ? new URL(src).host : src.replace(/index\.html$/, '');
 ---
 
 <section class="demo shell">
   <div class="demo-head">
-    <p class="kicker">{label} <span class="sep">/</span> Interactive</p>
+    <p class="kicker">
+      {label} <span class="sep">/</span> {isMobile ? 'Phone preview' : 'Interactive'}
+    </p>
     <a class="demo-open mono" href={src} target="_blank" rel="noopener noreferrer">
       Open full screen <span aria-hidden="true">↗</span>
     </a>
   </div>
 
-  <div class="demo-frame">
-    <div class="demo-bar">
-      <span class="demo-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span class="demo-url mono">{display}</span>
-      <button class="demo-reload mono" type="button" data-demo-reload>Reload</button>
-    </div>
-    <iframe
-      src={src}
-      title={title}
-      height={height}
-      loading="lazy"
-      referrerpolicy="no-referrer"
-    ></iframe>
+  <div class={`demo-frame${isMobile ? ' demo-phone-stage' : ''}`}>
+    {
+      !isMobile && (
+        <div class="demo-bar">
+          <span class="demo-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="demo-url mono">{display}</span>
+          <button class="demo-reload mono" type="button" data-demo-reload>Reload</button>
+        </div>
+      )
+    }
+    {
+      isMobile ? (
+        <div class="phone" data-phone>
+          <div class="phone-screen">
+            <iframe
+              src={src}
+              title={title}
+              height={PHONE_HEIGHT}
+              loading="lazy"
+              referrerpolicy="no-referrer"
+            ></iframe>
+          </div>
+        </div>
+      ) : (
+        <iframe
+          src={src}
+          title={title}
+          height={height}
+          loading="lazy"
+          referrerpolicy="no-referrer"
+        ></iframe>
+      )
+    }
   </div>
 
   {note && <p class="demo-note mono">{note}</p>}
 </section>
 
 <script>
+  function fitPhones() {
+    document.querySelectorAll('.demo-phone-stage').forEach((stage) => {
+      const phone = stage.querySelector('[data-phone]');
+      if (!phone) return;
+
+      // Measure the unscaled shell, then fit it to the stage's content box.
+      phone.style.zoom = '1';
+      const styles = getComputedStyle(stage);
+      const available =
+        stage.clientWidth - parseFloat(styles.paddingLeft) - parseFloat(styles.paddingRight);
+      const natural = phone.offsetWidth;
+      if (!natural || available <= 0) return;
+
+      const scale = Math.min(1, available / natural);
+      phone.style.zoom = String(scale);
+    });
+  }
+
   function bindReload() {
     document.querySelectorAll('.demo-frame').forEach((frame) => {
       const button = frame.querySelector('[data-demo-reload]');
@@ -51,5 +97,18 @@ const display = src.startsWith('http') ? new URL(src).host : src.replace(/index\
     });
   }
 
-  document.addEventListener('astro:page-load', bindReload);
+  let resizeBound = false;
+
+  function setupDemoFrame() {
+    bindReload();
+    fitPhones();
+  }
+
+  document.addEventListener('astro:page-load', setupDemoFrame);
+  setupDemoFrame();
+
+  if (!resizeBound) {
+    resizeBound = true;
+    window.addEventListener('resize', fitPhones);
+  }
 </script>

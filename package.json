@@ -6,17 +6,22 @@
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/security-headers.mjs",
     "preview": "astro preview",
+    "smoke": "npm run build && node scripts/smoke-demos.mjs",
     "deploy": "npm run build && wrangler deploy",
     "contact:schema": "wrangler d1 execute ethan-king-portfolio-contact --remote --file=db/contact.sql",
     "contact:schema:local": "wrangler d1 execute ethan-king-portfolio-contact --local --file=db/contact.sql",
     "messages": "wrangler d1 execute ethan-king-portfolio-contact --remote --command \"SELECT id, created_at, name, email, message FROM messages ORDER BY id DESC LIMIT 50\"",
     "showcase": "node scripts/build-showcase.mjs all",
+    "showcase:lighthouse": "node scripts/build-lighthouse-demo.mjs",
     "showcase:images": "node scripts/build-showcase.mjs optimize"
   },
   "dependencies": {
-    "@astrojs/sitemap": "^3.7.6",
-    "astro": "^5.14.1"
+    "@astrojs/sitemap": "^3.7.7",
+    "astro": "^7.4.14"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.1"
   }
 }

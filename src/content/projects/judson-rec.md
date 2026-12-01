@@ -22,6 +22,11 @@ gallery:
     caption: 'Staff rewrite the page copy and reorder league cards without touching code'
 links:
   live: 'https://judson-rec.judson-rec.workers.dev'
+demo:
+  embed: 'https://judson-rec-demo.judson-rec.workers.dev/'
+  label: 'Live demo — sample data'
+  note: "A separate demo copy on its own free Worker and database. Try the week board, then open Roll Call and tap I'm in on an open session — the ministry's live site and real headcounts are untouched."
+  device: 'mobile'
 ---
 
 ## The problem

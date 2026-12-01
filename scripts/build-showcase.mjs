@@ -402,7 +402,9 @@ async function optimizeImages(targets = ['no-more-everyday-problems', 'gather', 
 const command = process.argv[2] ?? 'all'
 
 function verify() {
-  const problems = ['cdec', 'no-more-everyday-problems', 'gather'].flatMap(verifyBundle)
+  const problems = ['cdec', 'no-more-everyday-problems', 'gather', 'lighthouse-ministry-hub'].flatMap(
+    verifyBundle,
+  )
   if (problems.length) {
     console.error(`✗ ${problems.length} unresolved reference(s):`)
     for (const problem of problems) console.error(`  ${problem}`)

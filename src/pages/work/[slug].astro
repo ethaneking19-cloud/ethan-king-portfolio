@@ -77,10 +77,11 @@ const next = projects.length > 1 ? projects[(index + 1) % projects.length] : nul
       data.demo.embed && (
         <DemoFrame
           src={data.demo.embed}
-          title={`${data.title} — interactive demo`}
+          title={`${data.title} — ${data.demo.device === 'mobile' ? 'phone' : 'interactive'} demo`}
           label={data.demo.label}
           note={data.demo.note}
           height={data.demo.height}
+          device={data.demo.device}
         />
       )
     }

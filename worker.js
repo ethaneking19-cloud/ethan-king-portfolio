@@ -33,13 +33,21 @@ export default {
     const response = await env.ASSETS.fetch(request);
     if (response.status !== 404) return response;
 
-    const fallback = await env.ASSETS.fetch(new URL('/404.html', request.url));
+    // `/404` is the canonical 404 asset. Its _headers rule carries the CSP;
+    // requesting `/404.html` would redirect and lose the policy.
+    const fallback = await env.ASSETS.fetch(new URL('/404', request.url));
     if (!fallback.ok) return response;
 
-    return new Response(fallback.body, {
-      status: 404,
-      headers: { 'Content-Type': 'text/html; charset=utf-8' },
-    });
+    // Preserve the security headers from _headers on the synthetic 404. The
+    // asset is already decoded here, so drop entity headers that would lie
+    // about the new response body.
+    const headers = new Headers(fallback.headers);
+    headers.delete('Content-Encoding');
+    headers.delete('Content-Length');
+    headers.delete('Transfer-Encoding');
+    headers.set('Content-Type', 'text/html; charset=utf-8');
+
+    return new Response(fallback.body, { status: 404, headers });
   },
 };
 
@@ -53,21 +61,52 @@ async function handleContact(request, env) {
   const origin = request.headers.get('Origin');
   if (origin && origin !== url.origin) return json({ error: 'Forbidden' }, 403);
 
-  const length = Number(request.headers.get('Content-Length') || 0);
-  if (length > MAX_BODY_BYTES) return json({ error: 'That message is too long.' }, 413);
+  // Modern browsers label the request context. Reject cross-site form posts
+  // even when a client omits the Origin header.
+  const fetchSite = request.headers.get('Sec-Fetch-Site');
+  if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') {
+    return json({ error: 'Forbidden' }, 403);
+  }
 
   const type = request.headers.get('Content-Type') || '';
-  const isJson = type.includes('application/json');
+  const mediaType = type.split(';', 1)[0].trim().toLowerCase();
+  const isJson = mediaType === 'application/json';
   const isForm =
-    type.includes('application/x-www-form-urlencoded') || type.includes('multipart/form-data');
+    mediaType === 'application/x-www-form-urlencoded' || mediaType === 'multipart/form-data';
   if (!isJson && !isForm) return json({ error: 'Unsupported content type.' }, 415);
 
   const error = (message, status = 400) =>
     isForm ? redirect(url, 'error', message) : json({ error: message }, status);
 
+  // A declared, bounded length is what makes the body safe to read: reject
+  // chunked uploads instead of buffering a stream of unknown size. Browsers
+  // send Content-Length for both JSON fetch and normal form submissions.
+  const declaredLength = request.headers.get('Content-Length');
+  if (declaredLength === null) return error('A content length is required.', 411);
+  const length = Number(declaredLength);
+  if (!Number.isInteger(length) || length < 0) return error('The message could not be read.');
+  if (length > MAX_BODY_BYTES) return error('That message is too long.', 413);
+
+  const encoding = request.headers.get('Content-Encoding');
+  if (encoding && encoding.toLowerCase() !== 'identity') {
+    return error('Unsupported content encoding.', 415);
+  }
+
+  let body;
+  try {
+    body = new Uint8Array(await request.arrayBuffer());
+  } catch {
+    return error('The message could not be read.');
+  }
+  if (body.byteLength !== length) return error('The message could not be read.');
+
   let data;
   try {
-    data = isJson ? await request.json() : Object.fromEntries(await request.formData());
+    data = isJson
+      ? JSON.parse(new TextDecoder().decode(body))
+      : Object.fromEntries(
+          await new Response(body, { headers: { 'Content-Type': type } }).formData(),
+        );
   } catch {
     return error('The message could not be read.');
   }

@@ -43,7 +43,10 @@ const projects = defineCollection({
           embed: z.string().optional(),
           label: z.string().optional(),
           note: z.string().optional(),
+          /** Desktop frame height; mobile demos use the fixed phone viewport. */
           height: z.number().int().min(320).max(1200).default(680),
+          /** Mobile demos open in a phone-sized viewport instead of a browser frame. */
+          device: z.enum(['desktop', 'mobile']).default('desktop'),
         })
         .default({}),
     }),
