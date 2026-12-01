@@ -1439,6 +1439,16 @@ body::after {
     display: none !important;
   }
 
+  /* Scroll-reveal targets below the fold are still opacity: 0, which would
+     print every chapter after the header as a blank page. */
+  .js :is(.section, .about-strip, .page-head, .story-head, .story-cover, .story-body, .gallery, .story-links, .next, .split, .rows .row) {
+    opacity: 1 !important;
+    transform: none !important;
+    /* Without this the .8s reveal transition starts at 0 and Chrome snapshots
+       the print before it finishes, leaving the page blank. */
+    transition: none !important;
+  }
+
   .shell {
     max-width: none;
     padding-inline: 0;

@@ -163,7 +163,12 @@ identifies the site and grants nothing.
 
 ## Print
 
-Case studies carry a print stylesheet: navigation, demo frames, the next-project
-block and the filter chips drop out, the story body goes to one column, figures
-avoid page breaks, and external links print their URL after the link text. So
-`Ctrl/Cmd + P` on a case study gives a readable PDF without extra work.
+Case studies carry a print stylesheet: navigation, demo frames, the pager and the
+filter chips drop out, the story body goes to one column, figures avoid page
+breaks, and external links print their URL after the link text. So `Ctrl/Cmd + P`
+on a case study gives a readable PDF without extra work.
+
+The scroll-reveal layer is forced visible with no transition in print. Without
+that override Chrome snapshots the page while the 0.8s fade is still at opacity
+zero, so only the header reaches the PDF. Verified with headless Chrome's
+`--print-to-pdf`: the prose, aside and links render, and the demo/pager do not.
