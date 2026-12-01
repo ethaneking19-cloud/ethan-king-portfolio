@@ -13,8 +13,9 @@
  *   - follows ClientRouter view transitions and checks them too
  *
  * Defaults to a local Worker on http://127.0.0.1:8787 and starts one with
- * `wrangler dev` if needed. Set CSP_BASE_URL (or SMOKE_BASE_URL) to check an
- * already-running deployment.
+ * `wrangler dev` if needed. Set CSP_BASE_URL to check an already-running
+ * deployment; this is deliberately separate from SMOKE_BASE_URL because Astro
+ * preview does not apply `_headers`.
  */
 import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -23,11 +24,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const BASE_URL = (
-  process.env.CSP_BASE_URL ||
-  process.env.SMOKE_BASE_URL ||
-  'http://127.0.0.1:8787'
-).replace(/\/+$/, '')
+const BASE_URL = (process.env.CSP_BASE_URL || 'http://127.0.0.1:8787').replace(/\/+$/, '')
 const BASE_ORIGIN = new URL(BASE_URL).origin
 const BASE_HOST = new URL(BASE_URL).hostname
 
@@ -180,18 +177,22 @@ function scriptPolicy(response) {
   const script = directives.get('script-src')
   if (!script) return { error: 'CSP has no script-src directive' }
 
+  const allowed = new Set(["'self'", 'https://static.cloudflareinsights.com'])
   for (const name of ['script-src', 'script-src-elem']) {
     const sources = directives.get(name)
     if (!sources) continue
-    if (/(?:^|\s)data:/i.test(sources)) {
-      return { error: `${name} allows data: (${sources})` }
+
+    const tokens = sources.split(/\s+/).filter(Boolean)
+    let hashes = 0
+    for (const token of tokens) {
+      if (/^'sha(?:256|384|512)-[A-Za-z0-9+/=]+'$/.test(token)) {
+        hashes += 1
+        continue
+      }
+      if (allowed.has(token)) continue
+      return { error: `${name} allows unexpected source ${token}` }
     }
-    if (/(?:^|\s)'(?:unsafe-inline|unsafe-eval)'/i.test(sources)) {
-      return { error: `${name} allows an unsafe script source (${sources})` }
-    }
-    if (!/(?:^|\s)'sha256-[^']+'/i.test(sources)) {
-      return { error: `${name} is not hash-pinned (${sources})` }
-    }
+    if (!hashes) return { error: `${name} is not hash-pinned (${sources})` }
   }
 
   const attr = directives.get('script-src-attr')

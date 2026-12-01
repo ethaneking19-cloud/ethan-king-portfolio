@@ -113,7 +113,7 @@ async function ensureBase() {
   }
 
   const base = new URL(BASE_URL)
-  const astro = path.join(ROOT, 'node_modules', 'astro', 'astro.js')
+  const astro = path.join(ROOT, 'node_modules', 'astro', 'bin', 'astro.mjs')
   preview = spawn(
     process.execPath,
     [astro, 'preview', '--host', base.hostname, '--port', base.port || '4321'],

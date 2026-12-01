@@ -180,12 +180,13 @@ browser is not in a standard location.
 
 The CSP check runs separately from the preview because Astro preview does not apply
 Cloudflare's `_headers` file. It starts a local Worker with `wrangler dev` on
-`127.0.0.1:8787` when needed, or checks the deployment passed in `CSP_BASE_URL` or
-`SMOKE_BASE_URL`. It discovers portfolio routes from the built HTML, requires a hash-pinned
-`script-src` (and `script-src-elem` when present), rejects `data:`, `unsafe-inline` and
-`unsafe-eval`, requires `script-src-attr 'none'`, and fails on any
-`securitypolicyviolation` for a script directive across every route, the synthetic 404, and
-ClientRouter transitions. Run only that check with:
+`127.0.0.1:8787` when needed, or checks the deployment passed in `CSP_BASE_URL`. It
+discovers portfolio routes from the built HTML, requires a hash-pinned `script-src` (and
+`script-src-elem` when present), allows only `'self'` and the optional Cloudflare beacon,
+rejects `data:`, `unsafe-inline`, `unsafe-eval`, nonces and `strict-dynamic`, requires
+`script-src-attr 'none'`, and fails on any `securitypolicyviolation` for a script directive
+across every route, the synthetic 404, and ClientRouter transitions. Run only that check
+with:
 
 ```bash
 npm run csp
@@ -196,8 +197,15 @@ For every case study it checks the iframe's `src`, waits for a demo-specific mar
 the iframe, and fails on uncaught page errors, 4xx/5xx demo assets, or failed demo
 requests. For mobile demos it also requires the phone shell, checks the 390 × 844 app
 viewport at desktop width, then resizes the page to 390px and requires the same viewport
-with no horizontal overflow. Set `SMOKE_BASE_URL` to use an existing server; Judson's CSP
-currently allows `http://127.0.0.1:4321`.
+with no horizontal overflow. Set `SMOKE_BASE_URL` to point the demo smoke at an existing
+server; Judson's CSP currently allows `http://127.0.0.1:4321`. When testing the full live
+suite, set both targets explicitly:
+
+```bash
+CSP_BASE_URL=https://ethan-king-portfolio.judson-rec.workers.dev \
+SMOKE_BASE_URL=https://ethan-king-portfolio.judson-rec.workers.dev \
+  npm run smoke
+```
 
 The site is built first, because a 200 on the case-study HTML says nothing about whether
 the iframe itself rendered.
