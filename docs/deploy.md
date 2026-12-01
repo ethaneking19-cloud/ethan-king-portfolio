@@ -112,10 +112,17 @@ The re-cut photos are committed (`b567cc2`, `e508763`): 63 photos, 10.84 MB → 
 and every referenced image is now 16:10 except the 32×32 favicon. The script skips
 anything already at 16:10, so re-running it is a no-op rather than a lossy second pass.
 
-The same commit replaced the site's canonical, Open Graph, JSON-LD and sitemap URLs:
-they named `nomoreeverydayproblems.com`, which was never pointed at this Worker. They
-now use `https://no-more-everyday-problems.judson-rec.workers.dev`, and `new-page.py`
-writes the same base for future guides.
+The site's canonical, Open Graph, JSON-LD and sitemap URLs were also repaired: they
+either named `nomoreeverydayproblems.com`, which was never pointed at this Worker, or
+were missing or relative. Every page now declares the live
+`https://no-more-everyday-problems.judson-rec.workers.dev` address at its final
+extensionless path, with absolute social images, and the sitemap lists those same
+URLs; `new-page.py` writes the same for future guides.
+
+GitHub Pages also builds the repo at
+`https://ethaneking19-cloud.github.io/no-more-everyday-problems/`. Those canonical tags
+point the copy at the Worker, so the two hosts do not compete as separate originals;
+disabling Pages in the repo settings would remove the duplicate altogether.
 
 Four dead image references were also fixed before it went live (all of them metadata,
 so nothing was visible on the page):
