@@ -1,0 +1,55 @@
+---
+interface Props {
+  src: string;
+  title: string;
+  label?: string;
+  note?: string;
+  height?: number;
+}
+
+const { src, title, label = 'Live demo', note, height = 680 } = Astro.props;
+
+const display = src.startsWith('http') ? new URL(src).host : src.replace(/index\.html$/, '');
+---
+
+<section class="demo shell">
+  <div class="demo-head">
+    <p class="kicker">{label} <span class="sep">/</span> Interactive</p>
+    <a class="demo-open mono" href={src} target="_blank" rel="noopener noreferrer">
+      Open full screen <span aria-hidden="true">↗</span>
+    </a>
+  </div>
+
+  <div class="demo-frame">
+    <div class="demo-bar">
+      <span class="demo-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="demo-url mono">{display}</span>
+      <button class="demo-reload mono" type="button" data-demo-reload>Reload</button>
+    </div>
+    <iframe
+      src={src}
+      title={title}
+      height={height}
+      loading="lazy"
+      referrerpolicy="no-referrer"
+    ></iframe>
+  </div>
+
+  {note && <p class="demo-note mono">{note}</p>}
+</section>
+
+<script>
+  function bindReload() {
+    document.querySelectorAll('.demo-frame').forEach((frame) => {
+      const button = frame.querySelector('[data-demo-reload]');
+      const iframe = frame.querySelector('iframe');
+      if (!button || !iframe || button.dataset.bound) return;
+      button.dataset.bound = 'true';
+      button.addEventListener('click', () => {
+        iframe.src = iframe.src;
+      });
+    });
+  }
+
+  document.addEventListener('astro:page-load', bindReload);
+</script>

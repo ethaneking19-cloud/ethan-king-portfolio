@@ -1,0 +1,46 @@
+---
+import Mark from './Mark.astro';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="shell">
+    <div class="footer-grid">
+      <div>
+        <p class="wordmark">
+          <Mark size={16} class="wordmark-mark" />
+          Ethan King
+        </p>
+        <p class="footer-note">
+          Web applications for churches, ministries<br />
+          and small businesses.
+        </p>
+      </div>
+
+      <nav class="footer-col" aria-label="Footer">
+        <p class="mono label">Pages</p>
+        <a href="/work/">Work</a>
+        <a href="/about/">About</a>
+        <a href="/contact/">Contact</a>
+      </nav>
+
+      <div class="footer-col">
+        <p class="mono label">Elsewhere</p>
+        <a
+          href="https://www.linkedin.com/in/ethan-king-tn/"
+          target="_blank"
+          rel="noopener noreferrer">LinkedIn</a
+        >
+        <a href="https://github.com/ethaneking19-cloud" target="_blank" rel="noopener noreferrer"
+          >GitHub</a
+        >
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <p class="mono">© {year} Ethan King</p>
+      <p class="mono">Set in Newsreader &amp; Inter Tight</p>
+    </div>
+  </div>
+</footer>

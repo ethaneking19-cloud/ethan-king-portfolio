@@ -1,0 +1,13 @@
+// @ts-check
+import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
+
+export default defineConfig({
+  // Canonical URLs, the sitemap and absolute og:image URLs all derive from this.
+  site: 'https://ethan-king-portfolio.judson-rec.workers.dev',
+  integrations: [sitemap()],
+  server: {
+    host: '127.0.0.1',
+    port: 4321,
+  },
+});

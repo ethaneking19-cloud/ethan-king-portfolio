@@ -1,0 +1,97 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProjectRow from '../../components/ProjectRow.astro';
+import { allCategories, getProjects, projectNumber } from '../../lib/projects';
+
+const projects = await getProjects();
+const categories = allCategories(projects);
+const years = projects.map((p) => p.data.year);
+const firstYear = years.length ? Math.min(...years) : null;
+const lastYear = years.length ? Math.max(...years) : null;
+const span =
+  firstYear === null ? '' : firstYear === lastYear ? `${firstYear}` : `${firstYear} — ${lastYear}`;
+---
+
+<BaseLayout
+  title="Work"
+  description="A catalogue of selected projects: web apps, product design, editorial and print."
+>
+  <section class="page-head shell">
+    <p class="kicker">Index</p>
+    <h1 class="page-title">Work</h1>
+    <p class="page-intro">
+      Everything that survived the cut, newest first. Each entry has a cover, a short
+      story, and — where it still exists — a link to the thing itself.
+    </p>
+    <div class="index-bar">
+      <p class="mono" aria-live="polite"><span id="count">{projects.length}</span> projects</p>
+      <p class="mono">{span}</p>
+    </div>
+  </section>
+
+  <section class="shell">
+    <div class="chips" role="group" aria-label="Filter projects by category">
+      <button class="chip" type="button" data-filter="all" aria-pressed="true">All</button>
+      {
+        categories.map((category) => (
+          <button class="chip" type="button" data-filter={category.toLowerCase()} aria-pressed="false">
+            {category}
+          </button>
+        ))
+      }
+    </div>
+
+    <div class="rows">
+      {
+        projects.map((project) => (
+          <ProjectRow project={project} number={projectNumber(projects, project)} />
+        ))
+      }
+    </div>
+  </section>
+
+  <script>
+    function setupFilter() {
+      const chips = Array.from(document.querySelectorAll('.chip'));
+      const rows = Array.from(document.querySelectorAll('.rows .row'));
+      const count = document.getElementById('count');
+      if (!chips.length) return;
+
+      const known = new Set(chips.map((chip) => chip.dataset.filter));
+
+      function applyFilter(filter, remember) {
+        const active = known.has(filter) ? filter : 'all';
+        let visible = 0;
+
+        rows.forEach((row) => {
+          const categories = (row.getAttribute('data-categories') || '').split('|');
+          const match = active === 'all' || categories.includes(active);
+          row.hidden = !match;
+          if (match) visible += 1;
+        });
+
+        chips.forEach((chip) => {
+          chip.setAttribute('aria-pressed', String(chip.dataset.filter === active));
+        });
+
+        if (count) count.textContent = String(visible);
+
+        // Keep the filter in the URL so a filtered index can be linked to.
+        if (remember) {
+          const url = new URL(window.location.href);
+          if (active === 'all') url.searchParams.delete('c');
+          else url.searchParams.set('c', active);
+          window.history.replaceState({}, '', url);
+        }
+      }
+
+      chips.forEach((chip) => {
+        chip.addEventListener('click', () => applyFilter(chip.dataset.filter, true));
+      });
+
+      applyFilter(new URLSearchParams(window.location.search).get('c') || 'all', false);
+    }
+
+    document.addEventListener('astro:page-load', setupFilter);
+  </script>
+</BaseLayout>

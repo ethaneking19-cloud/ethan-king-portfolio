@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scan It — Is It Real? — CDEC | Union University</title>
+<meta name="description" content="A QR code is a link you cannot read. Scan three campus examples and find out where each one really goes, then check any link by pasting it in. Free training from CDEC at Union University.">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap site-header__inner">
+    <a class="brand" href="index.html">
+      <svg class="brand__mark" viewBox="0 0 48 48" role="img" aria-label="CDEC logo">
+        <rect width="48" height="48" rx="10" fill="#9A0000"/>
+        <path d="M19 14 10 24l9 10" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M29 14l9 10-9 10" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="24" cy="24" r="2.4" fill="#fff"/>
+      </svg>
+      <span class="brand__text">
+        <span class="brand__name">CDEC</span>
+        <span class="brand__sub">Union University</span>
+      </span>
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Toggle navigation">
+      <span></span><span></span><span></span>
+    </button>
+    <nav class="nav" id="site-nav" aria-label="Main">
+      <a href="index.html">Home</a>
+      <a href="about.html">About</a>
+      <a href="history.html">History</a>
+      <a href="leadership.html">Leadership</a>
+      <a href="get-involved.html">Get Involved</a>
+      <a href="phish-hub.html" class="is-active" aria-current="page">Phishing Hub</a>
+      <a href="get-involved.html" class="nav-cta">Join</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="page-head">
+    <div class="wrap">
+      <span class="eyebrow">Phishing Hub &middot; Tool 3 of 3</span>
+      <h1>Scan it — is it real?</h1>
+      <p class="lede">
+        A QR code is just a link you cannot read. Attackers print their own codes over real ones
+        on posters, kiosks, and table tents, because most people scan without ever seeing the
+        destination. This page fixes that.
+      </p>
+      <div class="callout callout--info mt-6" style="max-width:74ch">
+        <div class="callout__title">These codes are safe to scan</div>
+        <p class="small mb-0">
+          Each code below opens a CDEC explainer page on this site — never a real outside
+          destination. The <strong>fictional</strong> destination shown on each card is what the
+          code is pretending to represent. On a phone, scan with your camera and read the result
+          page. On desktop, use the reveal button instead; the encoded address is printed under
+          every code.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Scenarios ============ -->
+  <section class="section section--tight">
+    <div class="wrap">
+      <span class="eyebrow">Three campus examples</span>
+      <h2>Scan the code, then judge it</h2>
+      <p class="lede mb-6">
+        Each card is a poster, kiosk, or table tent someone could plausibly encounter. Scan it or
+        reveal the destination, then decide whether you would have trusted it.
+      </p>
+      <div class="qr-grid" id="qr-grid">
+        <!-- Rendered from assets/js/qr.js -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Guidance ============ -->
+  <section class="section section--cream">
+    <div class="wrap">
+      <span class="eyebrow">Quishing, explained</span>
+      <h2>How to handle any QR code</h2>
+      <div class="grid grid--4 mt-6">
+        <article class="card card--red">
+          <div class="card__icon" aria-hidden="true">1</div>
+          <h3>Preview before you open</h3>
+          <p class="small">Most phone cameras show the destination URL before you tap it. Read that address. If you cannot see it, that is already a reason to be cautious.</p>
+        </article>
+        <article class="card card--red">
+          <div class="card__icon" aria-hidden="true">2</div>
+          <h3>Check the actual domain</h3>
+          <p class="small">Read right-to-left from the first slash. In <span class="mono tiny">uu.edu.portal-login.example</span> the real owner is <span class="mono tiny">portal-login.example</span>.</p>
+        </article>
+        <article class="card card--red">
+          <div class="card__icon" aria-hidden="true">3</div>
+          <h3>Never enter a password after scanning</h3>
+          <p class="small">A QR code should take you to a page or an app. If it lands on a login form asking for your university credentials, stop and navigate to the real site yourself.</p>
+        </article>
+        <article class="card card--red">
+          <div class="card__icon" aria-hidden="true">4</div>
+          <h3>Look at the sticker, not the poster</h3>
+          <p class="small">A code printed on a separate sticker layered over existing signage is the classic quishing attack. Real notices do not have codes taped over them.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Link checker ============ -->
+  <section class="section">
+    <div class="wrap">
+      <span class="eyebrow">Same skill, any link</span>
+      <h2>Paste a link and inspect it</h2>
+      <p class="lede mb-6">
+        This breaks a URL into the parts that matter and flags the patterns phishers rely on. It
+        never visits the link and never contacts a server — it only reads the text you paste.
+      </p>
+
+      <div class="checker">
+        <div>
+          <div class="fieldset">
+            <label class="label" for="lc-input">Web address to inspect</label>
+            <textarea class="textarea" id="lc-input" spellcheck="false" placeholder="https://uu.edu.secure-login.example/portal"></textarea>
+            <p class="help">Paste a link from an email, a QR code, or a text message. Include the full address if you have it.</p>
+          </div>
+          <div class="btn-row mt-4">
+            <button class="btn btn--primary" type="button" id="lc-check">Inspect this link</button>
+            <button class="btn btn--ghost" type="button" id="lc-example">Load an example</button>
+            <button class="btn btn--ghost" type="button" id="lc-clear">Clear</button>
+          </div>
+
+          <div class="callout callout--warn mt-6">
+            <div class="callout__title">What this can and cannot do</div>
+            <p class="small mb-0">
+              It is a pattern checker, not a guarantee. It cannot know whether a domain is
+              currently hosting malware, and a clean result does not mean a link is safe — it means
+              the address contains no known warning signs. Treat a clean result as "nothing obvious
+              is wrong," and still exercise judgement.
+            </p>
+          </div>
+        </div>
+
+        <div id="lc-results" aria-live="polite">
+          <div class="card">
+            <h3>Nothing inspected yet</h3>
+            <p class="small muted mb-0">Paste an address and press <strong>Inspect this link</strong> to see a breakdown of its parts and any warning signs.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Other tools ============ -->
+  <section class="section section--cream">
+    <div class="wrap">
+      <span class="eyebrow">Keep going</span>
+      <h2>Try the other two tools</h2>
+      <div class="grid grid--2 mt-6">
+        <a class="card card--link card--red" href="quiz.html">
+          <div class="card__icon" aria-hidden="true">&#9873;</div>
+          <h3>Real or Fake?</h3>
+          <p class="small">Six messages, one decision each: legitimate or phishing. Every answer is explained.</p>
+          <div class="card__more">Start the quiz &rarr;</div>
+        </a>
+        <a class="card card--link card--red" href="spot-the-difference.html">
+          <div class="card__icon" aria-hidden="true">&#9776;</div>
+          <h3>Spot the Difference</h3>
+          <p class="small">Two versions of the same email. Click every field the attacker changed.</p>
+          <div class="card__more">Open the inspector &rarr;</div>
+        </a>
+      </div>
+      <p class="small muted mt-6 mb-0">
+        <a href="phish-hub.html">&larr; Back to the Phishing Hub</a>
+      </p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="site-footer__grid">
+      <div>
+        <div class="footer-brand">
+          <svg class="brand__mark" viewBox="0 0 48 48" role="img" aria-label="CDEC logo">
+            <rect width="48" height="48" rx="10" fill="#9A0000"/>
+            <path d="M19 14 10 24l9 10" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M29 14l9 10-9 10" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="24" cy="24" r="2.4" fill="#fff"/>
+          </svg>
+          <span class="brand__text">
+            <span class="brand__name">CDEC</span>
+            <span class="brand__sub">Union University</span>
+          </span>
+        </div>
+        <p class="mb-0">The Computer Development and Engagement Club — a student organization at Union University in Jackson, Tennessee.</p>
+      </div>
+      <div>
+        <h4>Explore</h4>
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="about.html">About the club</a></li>
+          <li><a href="history.html">Our history</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Get involved</h4>
+        <ul>
+          <li><a href="leadership.html">Leadership</a></li>
+          <li><a href="get-involved.html">How to join</a></li>
+          <li><a href="phish-hub.html">Phishing Hub</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contact</h4>
+        <ul>
+          <li data-meeting>Meeting details</li>
+          <li><span data-org="email">Club email</span></li>
+          <li><a href="leadership.html">Officer contacts</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="site-footer__bottom">
+      <span>&copy; <span data-year>2026</span> CDEC &middot; Union University &middot; Jackson, Tennessee</span>
+      <span>Student-run site. Not an official publication of Union University. Items marked &ldquo;Placeholder&rdquo; are sample content.</span>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/js/content.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/vendor/qrcode-generator.js"></script>
+<script src="assets/js/qr.js"></script>
+<script src="assets/js/cms.js?v=8"></script>
+</body>
+</html>

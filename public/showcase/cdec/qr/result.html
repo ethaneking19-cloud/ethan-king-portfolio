@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scan result — CDEC | Union University</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap site-header__inner">
+    <a class="brand" href="../index.html">
+      <svg class="brand__mark" viewBox="0 0 48 48" role="img" aria-label="CDEC logo">
+        <rect width="48" height="48" rx="10" fill="#9A0000"/>
+        <path d="M19 14 10 24l9 10" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M29 14l9 10-9 10" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="24" cy="24" r="2.4" fill="#fff"/>
+      </svg>
+      <span class="brand__text">
+        <span class="brand__name">CDEC</span>
+        <span class="brand__sub">Union University</span>
+      </span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="../qr-check.html">QR checker</a>
+      <a href="../phish-hub.html">Phishing Hub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="section section--tight">
+    <div class="wrap wrap--narrow">
+      <span class="eyebrow">Scan result</span>
+      <div id="qr-result" aria-live="polite">
+        <!-- Rendered by the script below -->
+      </div>
+
+      <div class="card mt-5">
+        <h3>What this page proves — and what it does not</h3>
+        <p class="small">
+          You scanned a CDEC training code, so this page can tell you exactly what the code
+          represented. In the real world you do not get that luxury: nobody hands you a verified
+          answer after you scan a poster.
+        </p>
+        <p class="small mb-0">
+          That is the whole lesson. Because you cannot trust the code itself, the only reliable
+          defence is reading the destination before you act on it — the domain, the scheme, and
+          whether the page is asking for something a normal page would not.
+        </p>
+      </div>
+
+      <div class="btn-row mt-5">
+        <a class="btn btn--primary" href="../qr-check.html">Back to the QR checker</a>
+        <a class="btn btn--ghost" href="../phish-hub.html">Phishing Hub</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="site-footer__bottom" style="margin-top:0;border-top:0;padding-top:0">
+      <span>&copy; <span data-year>2026</span> CDEC &middot; Union University</span>
+      <span>Training demo. Nothing was transmitted or recorded.</span>
+    </div>
+  </div>
+</footer>
+
+<script src="../assets/js/content.js"></script>
+<script>
+(function () {
+  "use strict";
+  var D = window.CDEC;
+  var host = document.getElementById("qr-result");
+  var yearEls = document.querySelectorAll("[data-year]");
+  for (var i = 0; i < yearEls.length; i++) yearEls[i].textContent = String(new Date().getFullYear());
+
+  function esc(s) {
+    return String(s === null || s === undefined ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  function params() {
+    try { return new URLSearchParams(window.location.search); }
+    catch (e) { return new URLSearchParams(""); }
+  }
+
+  function find(id) {
+    if (!D || !D.qrScenarios) return null;
+    for (var i = 0; i < D.qrScenarios.length; i++) {
+      if (D.qrScenarios[i].id === id) return D.qrScenarios[i];
+    }
+    return null;
+  }
+
+  var id = params().get("s");
+  var scenario = find(id);
+
+  // Case 1: the code is not one of ours at all. This is the most useful
+  // outcome to demonstrate, because it is exactly what a real quishing
+  // attempt looks like from the victim's side.
+  if (!scenario) {
+    host.innerHTML = '' +
+      '<div class="card" style="border-top:6px solid var(--danger);background:var(--danger-bg);border-color:var(--danger-line)">' +
+        '<span class="badge badge--fake">Not a CDEC code</span>' +
+        '<h1 class="mt-4" style="font-size:1.9rem">This code is not one we published</h1>' +
+        '<p>Whatever you scanned, it did not come from the Computer Development and Engagement Club, and we cannot vouch for where it was pointing.</p>' +
+        '<div class="callout callout--warn">' +
+          '<div class="callout__title">In a real situation, this is your stop signal</div>' +
+          '<p class="small mb-0">If a code on a poster, kiosk, or table tent takes you somewhere you did not expect, do not enter any information. Close the page. If it was pasted over official signage, report it to the department that owns the sign.</p>' +
+        "</div>" +
+      "</div>";
+    return;
+  }
+
+  // Case 2: a known scenario.
+  var safe = scenario.result === "legit";
+  var accent = safe ? "var(--ok)" : "var(--danger)";
+  var bg = safe ? "var(--ok-bg)" : "var(--danger-bg)";
+  var border = safe ? "var(--ok-line)" : "var(--danger-line)";
+
+  var why = scenario.why.map(function (w) {
+    return '<li><span class="findings__mark findings__mark--' + (safe ? "good" : "bad") +
+      '" aria-hidden="true">' + (safe ? "\u2713" : "\u2715") + "</span><span>" + esc(w) + "</span></li>";
+  }).join("");
+
+  host.innerHTML = '' +
+    '<div class="card" style="border-top:6px solid ' + accent + ';background:' + bg + ';border-color:' + border + '">' +
+      '<span class="badge badge--' + (safe ? "ok" : "fake") + '">' +
+        (safe ? "This code is genuine" : "Do not trust this code") +
+      "</span>" +
+      '<h1 class="mt-4" style="font-size:1.9rem">' + esc(scenario.title) + "</h1>" +
+      "<p>" + esc(scenario.scenario) + "</p>" +
+    "</div>" +
+
+    '<div class="card mt-5">' +
+      "<h3>What the code claimed vs. what it is</h3>" +
+      '<div class="mrow"><span class="mrow__k">Poster says</span><span class="mrow__v mono">' +
+        esc(scenario.shownUrl) + "</span></div>" +
+      '<div class="mrow"><span class="mrow__k">Verdict</span><span class="mrow__v">' +
+        (safe
+          ? "The destination matches what the poster advertised."
+          : "The destination does not match what the poster advertised.") +
+      "</span></div>" +
+
+      '<div class="callout__title mt-6">' + (safe ? "Why this one is fine" : "What should have stopped you") + "</div>" +
+      '<ul class="findings">' + why + "</ul>" +
+    "</div>" +
+
+    '<div class="card mt-5">' +
+      "<h3>Check the same way every time</h3>" +
+      '<ul class="small mb-0">' +
+        "<li><strong>Read the destination before you tap it.</strong> Most camera apps show the URL. If yours does not, use a scanner that does.</li>" +
+        "<li><strong>Find the real domain.</strong> It is the part immediately before the first single slash — not the word that appears first.</li>" +
+        "<li><strong>Look at how the code is attached.</strong> A sticker layered over printed signage is the signature quishing move.</li>" +
+        "<li><strong>Never sign in after scanning.</strong> If a code leads to a login form, back out and open the site the way you normally would.</li>" +
+      "</ul>" +
+    "</div>";
+})();
+</script>
+<script src="../assets/js/cms.js?v=8"></script>
+</body>
+</html>

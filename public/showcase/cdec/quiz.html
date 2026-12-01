@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Real or Fake? Phishing Quiz — CDEC | Union University</title>
+<meta name="description" content="Read six realistic emails and decide whether each one is legitimate or a phishing attempt. Free phishing-awareness training from CDEC at Union University.">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap site-header__inner">
+    <a class="brand" href="index.html">
+      <svg class="brand__mark" viewBox="0 0 48 48" role="img" aria-label="CDEC logo">
+        <rect width="48" height="48" rx="10" fill="#9A0000"/>
+        <path d="M19 14 10 24l9 10" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M29 14l9 10-9 10" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="24" cy="24" r="2.4" fill="#fff"/>
+      </svg>
+      <span class="brand__text">
+        <span class="brand__name">CDEC</span>
+        <span class="brand__sub">Union University</span>
+      </span>
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Toggle navigation">
+      <span></span><span></span><span></span>
+    </button>
+    <nav class="nav" id="site-nav" aria-label="Main">
+      <a href="index.html">Home</a>
+      <a href="about.html">About</a>
+      <a href="history.html">History</a>
+      <a href="leadership.html">Leadership</a>
+      <a href="get-involved.html">Get Involved</a>
+      <a href="phish-hub.html" class="is-active" aria-current="page">Phishing Hub</a>
+      <a href="get-involved.html" class="nav-cta">Join</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="page-head">
+    <div class="wrap">
+      <span class="eyebrow">Phishing Hub &middot; Tool 1 of 3</span>
+      <h1>Real or Fake?</h1>
+      <p class="lede">
+        Read each message the way you would read your own inbox, then decide. Every answer comes
+        with the full list of clues, so you learn the pattern rather than the specific email.
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--tight">
+    <div class="wrap wrap--narrow">
+
+      <div class="callout callout--info">
+        <div class="callout__title">How this works</div>
+        <p class="small">
+          These messages are addressed to a made-up student
+          (<span data-org="sampleStudent">sample student</span>) so you can see how a personalized
+          attack reads. Every email, link, and attachment is fabricated for teaching, and the
+          addresses use reserved example domains that cannot receive mail.
+        </p>
+        <p class="small mb-0">
+          <strong>Hover over a link to see where it points</strong>, or use the reveal button —
+          checking a link's destination before trusting it is the single most useful habit in
+          this whole quiz.
+        </p>
+      </div>
+
+      <!-- Tool bar -->
+      <div class="tool-bar" id="quiz-bar">
+        <div class="tool-bar__stat">
+          <span class="tool-bar__label">Question</span>
+          <span class="tool-bar__value"><span id="q-num">1</span> / <span id="q-total">6</span></span>
+        </div>
+        <div class="tool-bar__stat">
+          <span class="tool-bar__label">Score</span>
+          <span class="tool-bar__value" id="q-score">0</span>
+        </div>
+        <div class="tool-bar__stat">
+          <span class="tool-bar__label">Streak</span>
+          <span class="tool-bar__value" id="q-streak">0</span>
+        </div>
+        <div class="tool-bar__spacer"></div>
+        <button class="btn btn--ghost btn--sm" type="button" id="q-restart">Restart</button>
+      </div>
+
+      <div class="progress" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="q-progress">
+        <div class="progress__bar" id="q-progress-bar"></div>
+      </div>
+
+      <!-- Question -->
+      <div id="quiz-stage" class="mt-5">
+        <div id="quiz-mail"></div>
+
+        <div class="answer-row" id="quiz-answers">
+          <button class="answer answer--real" type="button" data-answer="legit">
+            <span>Looks legitimate</span>
+            <span class="answer__hint">I would trust this message</span>
+          </button>
+          <button class="answer answer--fake" type="button" data-answer="phish">
+            <span>This is phishing</span>
+            <span class="answer__hint">Something is wrong here</span>
+          </button>
+        </div>
+
+        <div id="quiz-feedback" aria-live="polite"></div>
+
+        <div class="btn-row mt-5" id="quiz-next-row" hidden>
+          <button class="btn btn--primary" type="button" id="quiz-next">Next question &rarr;</button>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div id="quiz-results" class="hidden" aria-live="polite"></div>
+
+    </div>
+  </section>
+
+  <!-- ============ Other tools ============ -->
+  <section class="section section--cream">
+    <div class="wrap">
+      <span class="eyebrow">Keep going</span>
+      <h2>Try the other two tools</h2>
+      <div class="grid grid--2 mt-6">
+        <a class="card card--link card--red" href="spot-the-difference.html">
+          <div class="card__icon" aria-hidden="true">&#9776;</div>
+          <h3>Spot the Difference</h3>
+          <p class="small">Two versions of the same email. Click every field the attacker changed — including the ones that are invisible unless you look for them.</p>
+          <div class="card__more">Open the inspector &rarr;</div>
+        </a>
+        <a class="card card--link card--red" href="qr-check.html">
+          <div class="card__icon" aria-hidden="true">&#9635;</div>
+          <h3>Scan It — Is It Real?</h3>
+          <p class="small">Scan the QR codes from three campus flyers and find out where each one actually sends you. Includes a pasted-link checker.</p>
+          <div class="card__more">Check a code &rarr;</div>
+        </a>
+      </div>
+      <p class="small muted mt-6 mb-0">
+        <a href="phish-hub.html">&larr; Back to the Phishing Hub</a>
+      </p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="site-footer__grid">
+      <div>
+        <div class="footer-brand">
+          <svg class="brand__mark" viewBox="0 0 48 48" role="img" aria-label="CDEC logo">
+            <rect width="48" height="48" rx="10" fill="#9A0000"/>
+            <path d="M19 14 10 24l9 10" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M29 14l9 10-9 10" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="24" cy="24" r="2.4" fill="#fff"/>
+          </svg>
+          <span class="brand__text">
+            <span class="brand__name">CDEC</span>
+            <span class="brand__sub">Union University</span>
+          </span>
+        </div>
+        <p class="mb-0">The Computer Development and Engagement Club — a student organization at Union University in Jackson, Tennessee.</p>
+      </div>
+      <div>
+        <h4>Explore</h4>
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="about.html">About the club</a></li>
+          <li><a href="history.html">Our history</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Get involved</h4>
+        <ul>
+          <li><a href="leadership.html">Leadership</a></li>
+          <li><a href="get-involved.html">How to join</a></li>
+          <li><a href="phish-hub.html">Phishing Hub</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contact</h4>
+        <ul>
+          <li data-meeting>Meeting details</li>
+          <li><span data-org="email">Club email</span></li>
+          <li><a href="leadership.html">Officer contacts</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="site-footer__bottom">
+      <span>&copy; <span data-year>2026</span> CDEC &middot; Union University &middot; Jackson, Tennessee</span>
+      <span>Student-run site. Not an official publication of Union University. Items marked &ldquo;Placeholder&rdquo; are sample content.</span>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/js/content.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/quiz.js"></script>
+<script src="assets/js/cms.js?v=8"></script>
+</body>
+</html>

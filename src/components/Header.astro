@@ -1,0 +1,38 @@
+---
+import Mark from './Mark.astro';
+
+const path = Astro.url.pathname;
+const isWork = path.startsWith('/work');
+const isAbout = path.startsWith('/about');
+const isContact = path.startsWith('/contact');
+---
+
+<header class="site-header" transition:persist>
+  <div class="shell header-inner">
+    <a class="wordmark" href="/">
+      <Mark size={16} class="wordmark-mark" />
+      Ethan King
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/work/" aria-current={isWork ? 'page' : undefined}>Work</a>
+      <a href="/about/" aria-current={isAbout ? 'page' : undefined}>About</a>
+      <a href="/contact/" aria-current={isContact ? 'page' : undefined}>Contact</a>
+    </nav>
+  </div>
+</header>
+
+<script>
+  // The header persists across View Transitions, so its active state has to
+  // follow the new URL rather than the one it was rendered for.
+  function syncActiveNav() {
+    const path = window.location.pathname;
+    document.querySelectorAll('.nav a').forEach((link) => {
+      const href = link.getAttribute('href') || '';
+      const active = href === '/' ? path === '/' : path.startsWith(href);
+      if (active) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+  }
+
+  document.addEventListener('astro:page-load', syncActiveNav);
+</script>

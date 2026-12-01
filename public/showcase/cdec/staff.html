@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Content Editor — CDEC | Union University</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/admin.css?v=2">
+</head>
+<body class="admin">
+
+<!-- ===================== Sign in ===================== -->
+<section class="admin-login" id="login-view" hidden>
+  <form class="admin-login__card" id="login-form" autocomplete="off">
+    <svg class="brand__mark" viewBox="0 0 48 48" role="img" aria-label="CDEC logo">
+      <rect width="48" height="48" rx="10" fill="#9A0000"/>
+      <path d="M19 14 10 24l9 10" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M29 14l9 10-9 10" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="24" cy="24" r="2.4" fill="#fff"/>
+    </svg>
+    <h1>Content editor</h1>
+    <p class="muted">Enter the team password to edit the site.</p>
+
+    <label class="admin-field">
+      <span>Team password</span>
+      <input type="password" id="password" name="password" autocomplete="current-password" required>
+    </label>
+
+    <p class="admin-error" id="login-error" role="alert" hidden></p>
+
+    <button class="btn btn--primary btn--block" type="submit" id="login-submit">Sign in</button>
+    <p class="tiny muted mt-4 mb-0">Editors share one password. Ask an officer if you need it.</p>
+  </form>
+</section>
+
+<!-- ===================== Editor ===================== -->
+<section class="admin-app" id="app-view" hidden>
+  <header class="admin-bar">
+    <div class="admin-bar__brand">
+      <svg class="brand__mark brand__mark--sm" viewBox="0 0 48 48" aria-hidden="true">
+        <rect width="48" height="48" rx="10" fill="#9A0000"/>
+        <path d="M19 14 10 24l9 10" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M29 14l9 10-9 10" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div>
+        <strong>CDEC Editor</strong>
+        <span class="tiny muted" id="status">Loading…</span>
+      </div>
+    </div>
+
+    <div class="admin-bar__actions">
+      <button class="btn btn--ghost btn--sm" type="button" id="reload">Discard</button>
+      <button class="btn btn--primary btn--sm" type="button" id="save" disabled>Save changes</button>
+      <button class="btn btn--ghost btn--sm admin-bar__signout" type="button" id="signout">Sign out</button>
+    </div>
+  </header>
+
+  <div class="admin-body">
+    <nav class="admin-pages" aria-label="Pages">
+      <p class="admin-pages__label">Club pages</p>
+      <ul id="page-list"></ul>
+      <p class="admin-pages__hint">
+        Click any text in the page to change it. Click a link to change where it
+        points. Press <kbd>Esc</kbd> to finish a line.
+      </p>
+    </nav>
+
+    <div class="admin-frame-wrap">
+      <iframe id="frame" class="admin-frame" title="Page being edited"></iframe>
+    </div>
+  </div>
+</section>
+
+<script src="assets/js/admin.js?v=4"></script>
+</body>
+</html>

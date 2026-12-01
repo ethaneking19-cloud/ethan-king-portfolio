@@ -1,0 +1,162 @@
+# Deploying
+
+**Live:** https://ethan-king-portfolio.judson-rec.workers.dev
+
+Cloudflare Worker `ethan-king-portfolio`, on the Cloudflare account with the
+`judson-rec` Workers subdomain. Static build from `dist/` served as Workers
+assets — no server code, no bindings.
+
+## Config
+
+`wrangler.jsonc` in the project root drives the deploy:
+
+```jsonc
+{
+  "name": "ethan-king-portfolio",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  }
+}
+```
+
+`404-page` serves the generated `404.html` for unknown paths;
+`auto-trailing-slash` maps `/work/` and `/work/index.html` onto the same file.
+
+## Redeploy
+
+```bash
+wrangler login        # only when the OAuth token has expired
+npm run deploy        # astro build, then wrangler deploy
+```
+
+`npm run deploy` prints the URL and a version ID. Assets are content-hashed, so
+repeat deploys only upload what changed. A brand-new version can 404 for a few
+seconds while it propagates; check again before debugging.
+
+## Automatic deploys
+
+`.github/workflows/deploy.yml` runs `npm ci`, `npm run build` and
+`wrangler deploy` on every push to `main`, free on GitHub Actions. It stays a
+green no-op until two repository secrets exist (Settings → Secrets and variables
+→ Actions):
+
+- `CLOUDFLARE_API_TOKEN` — My Profile → API Tokens → Create Token, using the
+  **Edit Cloudflare Workers** template scoped to the account.
+- `CLOUDFLARE_ACCOUNT_ID` — shown on the Workers & Pages overview page.
+
+Until then the job logs a notice instead of failing. The NMEP repo carries the
+same workflow, staging only the files its Worker serves.
+
+## Changing the site URL
+
+`site` in `astro.config.mjs` is the single source of truth for absolute URLs —
+canonical tags, `og:url`, `og:image` and the sitemap/robots entries all derive
+from it. To move to a custom domain:
+
+1. Set `site: 'https://yourdomain.com'` in `astro.config.mjs`.
+2. `npm run deploy`.
+3. Cloudflare dashboard → Workers & Pages → `ethan-king-portfolio` → Settings →
+   Domains & Routes → **Add custom domain**, then point the domain's DNS at it
+   (the domain's zone must be on the same Cloudflare account).
+
+Without step 1 the pages would still serve, but canonical and social URLs would
+keep pointing at the `workers.dev` host.
+
+## Second Worker — No More Everyday Problems
+
+**Live:** https://no-more-everyday-problems.judson-rec.workers.dev
+
+Same shape as the portfolio: a static site uploaded as Workers assets, worker name
+`no-more-everyday-problems`. The source is its own repo. Clone it, run the photo pass,
+commit anything it changed, then stage **only tracked site files** before deploying:
+
+```bash
+git clone https://github.com/ethaneking19-cloud/no-more-everyday-problems.git nmep
+node scripts/prep-nmep-photos.mjs nmep     # no-op unless a photo is not 16:10
+git -C nmep add -A && git -C nmep commit -m "Re-cut photos to 16:10"
+
+mkdir -p nmep-deploy/site
+git -C nmep archive HEAD -- '*.html' styles.css app.js affiliate.js \
+  robots.txt sitemap.xml images | tar -x -C nmep-deploy/site
+```
+
+The pathspec exports only the files the site serves — no `.git`, no repo tooling, no
+Wrangler state. Deploying from the checkout root once uploaded a `.git` directory (those
+assets are gone now; `/.git/config` returns 404), and Wrangler can also upload its own
+temp files if it runs inside the assets folder.
+
+Keep the config **above** the assets folder, in `nmep-deploy/wrangler.jsonc`:
+
+```jsonc
+{
+  "name": "no-more-everyday-problems",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./site", "html_handling": "auto-trailing-slash" }
+}
+```
+
+Then run from `nmep-deploy`, so Wrangler's `.wrangler` folder lands outside `site/`:
+
+```bash
+cd nmep-deploy && wrangler deploy
+```
+
+`auto-trailing-slash` keeps `/` working and redirects the site's own `*.html` links to
+the extensionless URL; `html_handling: none` serves the `.html` files directly but 404s
+at `/`, so do not switch it.
+
+The re-cut photos are committed (`b567cc2`, `e508763`): 63 photos, 10.84 MB → 4.35 MB,
+and every referenced image is now 16:10 except the 32×32 favicon. The script skips
+anything already at 16:10, so re-running it is a no-op rather than a lossy second pass.
+
+The same commit replaced the site's canonical, Open Graph, JSON-LD and sitemap URLs:
+they named `nomoreeverydayproblems.com`, which was never pointed at this Worker. They
+now use `https://no-more-everyday-problems.judson-rec.workers.dev`, and `new-page.py`
+writes the same base for future guides.
+
+Four dead image references were also fixed before it went live (all of them metadata,
+so nothing was visible on the page):
+
+```bash
+# app.js pointed at a photo that is not in the repo
+sed -i 's|image: "images/messy_car_organizer.jpg"|image: "images/NoMoreMessyCarHome.jpg"|' app.js
+# og:image / JSON-LD asked for .svg covers; the files are .jpg
+sed -i 's/\(shoe_fresh_cover\|alarm_cover\|cables_cover\|steamer_cover\)\.svg/\1.jpg/g' *.html
+# wrinkled-clothes JSON-LD pointed at a photo that is not in the repo
+sed -i 's|images/NoMoreWrinkledClothes\.jpg|images/NoMoreWrinkledClothesHome.jpg|g' no-more-wrinkled-clothes.html
+```
+
+## Fallback host
+
+`sites.manifest.json` + `worker.js` describe the same build for Freebuff Sites
+(Cloudflare-hosted, address `ethan-king-portfolio-6811w7.freebuff.site`). That
+deployment is currently unpublished; it is not needed while the Worker is the
+live host.
+
+## Headers and analytics
+
+`public/_headers` sets `nosniff`, a strict referrer policy, `SAMEORIGIN` framing
+(the case-study demos are same-origin iframes), a tight permissions policy, and a
+one-year immutable cache for `/_astro/*` (Astro fingerprints those filenames).
+Workers Static Assets applies the file at deploy time and does not serve it.
+
+Cloudflare Web Analytics is free and cookieless. Create a Web Analytics site for
+the Worker in the dashboard, then build with its beacon token:
+
+```bash
+PUBLIC_CF_BEACON_TOKEN=your-token npm run deploy
+```
+
+`BaseLayout.astro` renders the beacon only when that variable is present, so an
+ordinary build makes no third-party request. The token is public by design — it
+identifies the site and grants nothing.
+
+## Print
+
+Case studies carry a print stylesheet: navigation, demo frames, the next-project
+block and the filter chips drop out, the story body goes to one column, figures
+avoid page breaks, and external links print their URL after the link text. So
+`Ctrl/Cmd + P` on a case study gives a readable PDF without extra work.

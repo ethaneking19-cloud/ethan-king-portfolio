@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phishing Hub — CDEC | Union University</title>
+<meta name="description" content="Free phishing-awareness training from CDEC at Union University: a real-or-fake email quiz, a spot-the-difference email inspector, and a QR code safety checker. Everything runs in your browser.">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap site-header__inner">
+    <a class="brand" href="index.html">
+      <svg class="brand__mark" viewBox="0 0 48 48" role="img" aria-label="CDEC logo">
+        <rect width="48" height="48" rx="10" fill="#9A0000"/>
+        <path d="M19 14 10 24l9 10" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M29 14l9 10-9 10" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="24" cy="24" r="2.4" fill="#fff"/>
+      </svg>
+      <span class="brand__text">
+        <span class="brand__name">CDEC</span>
+        <span class="brand__sub">Union University</span>
+      </span>
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Toggle navigation">
+      <span></span><span></span><span></span>
+    </button>
+    <nav class="nav" id="site-nav" aria-label="Main">
+      <a href="index.html">Home</a>
+      <a href="about.html">About</a>
+      <a href="history.html">History</a>
+      <a href="leadership.html">Leadership</a>
+      <a href="get-involved.html">Get Involved</a>
+      <a href="phish-hub.html" class="is-active" aria-current="page">Phishing Hub</a>
+      <a href="get-involved.html" class="nav-cta">Join</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="page-head">
+    <div class="wrap">
+      <span class="eyebrow">Phishing Hub</span>
+      <h1>Learn to spot a fake before you click it</h1>
+      <p class="lede">
+        Most account takeovers and data breaches begin with one convincing message. CDEC built
+        these tools so anyone at Union can practice on realistic examples — safely, and for free.
+      </p>
+      <div class="callout callout--info mt-6" style="max-width:70ch">
+        <div class="callout__title">Everything here is a training exercise</div>
+        <p class="small mb-0">
+          Every email, link, and QR code on this site is fabricated for teaching. The addresses
+          use reserved example domains and are deliberately not real. Nothing you type is
+          transmitted, stored, or logged — all three tools run entirely in your browser.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Videos ============ -->
+  <section class="section">
+    <div class="wrap">
+      <span class="eyebrow">Watch first</span>
+      <h2>Start with the videos</h2>
+      <p class="lede mb-6">
+        Two short videos to set the scene before you try the games. A two-minute overview is
+        usually enough to change how you read your inbox.
+      </p>
+      <div class="video-grid" id="video-grid">
+        <!-- Rendered from assets/js/content.js -->
+      </div>
+      <p class="small muted mt-5 mb-0">
+        Video slots are ready. Add a YouTube ID for each one in
+        <span class="mono tiny">assets/js/content.js</span> and it will embed automatically.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ Tools ============ -->
+  <section class="section section--cream">
+    <div class="wrap">
+      <span class="eyebrow">Three tools</span>
+      <h2>Train on realistic attacks</h2>
+      <p class="lede mb-6">
+        Each tool takes a few minutes and ends with an explanation of exactly what gave the
+        fake away. You can retry any of them as many times as you like.
+      </p>
+
+      <div class="grid grid--3">
+        <a class="card card--link card--red" href="quiz.html">
+          <div class="card__icon" aria-hidden="true">&#9873;</div>
+          <h3>Real or Fake?</h3>
+          <p class="small">
+            Six messages, one at a time. Read it carefully, then decide whether it is legitimate
+            or a phishing attempt. Every answer comes with the full list of clues and an
+            explanation of the technique being used.
+          </p>
+          <div class="card__more">Start the quiz &rarr;</div>
+        </a>
+
+        <a class="card card--link card--red" href="spot-the-difference.html">
+          <div class="card__icon" aria-hidden="true">&#9776;</div>
+          <h3>Spot the Difference</h3>
+          <p class="small">
+            The same email shown twice: once as it was genuinely sent, once as an attacker
+            altered it. Click every field that changed. This is where you learn to catch
+            tampering that is invisible at a glance.
+          </p>
+          <div class="card__more">Open the inspector &rarr;</div>
+        </a>
+
+        <a class="card card--link card--red" href="qr-check.html">
+          <div class="card__icon" aria-hidden="true">&#9635;</div>
+          <h3>Scan It — Is It Real?</h3>
+          <p class="small">
+            A QR code is a link you cannot read, which is exactly why attackers love them. Scan
+            the codes from three campus flyers and find out where each one really goes. Includes
+            a link checker for pasted URLs.
+          </p>
+          <div class="card__more">Check a code &rarr;</div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Red flags ============ -->
+  <section class="section">
+    <div class="wrap">
+      <span class="eyebrow">The fundamentals</span>
+      <h2>Six habits that stop most attacks</h2>
+      <p class="lede mb-6">
+        If you remember nothing else from this page, remember these. They defeat the vast
+        majority of phishing that reaches a university inbox.
+      </p>
+      <div class="grid grid--3" id="red-flag-guide">
+        <!-- Rendered from assets/js/content.js -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Domains explained ============ -->
+  <section class="section section--ink">
+    <div class="wrap">
+      <span class="eyebrow">The single most useful skill</span>
+      <h2>Reading a domain properly</h2>
+      <p class="lede mb-6">
+        Almost every phishing link depends on you reading the address from left to right. Read it
+        the other way instead.
+      </p>
+
+      <div class="grid grid--2" style="gap:var(--sp-7)">
+        <div class="card" style="background:#fff">
+          <h3>Read right-to-left from the first slash</h3>
+          <p class="small">Consider this link:</p>
+          <p class="mono small" style="word-break:break-all;background:var(--cream);padding:var(--sp-3);border-radius:var(--r-sm);border:1px solid var(--line)">
+            https://uu.edu.secure-login.example/portal
+          </p>
+          <p class="small mb-0">
+            Your eye stops at <strong>uu.edu</strong>, which feels safe. But the real domain is
+            everything immediately before the first single slash — here that is
+            <strong>secure-login.example</strong>. Anyone can register a subdomain containing the
+            word "uu.edu" to borrow that trust.
+          </p>
+        </div>
+        <div class="card" style="background:#fff">
+          <h3>What a safe link looks like</h3>
+          <p class="small">Compare:</p>
+          <p class="mono small" style="word-break:break-all;background:var(--ok-bg);padding:var(--sp-3);border-radius:var(--r-sm);border:1px solid var(--ok-line)">
+            https://uu.edu/portal/account/security
+          </p>
+          <p class="small mb-0">
+            The first thing before the slash is <strong>uu.edu</strong> itself. Everything after
+            the slash is just a path on Union's own site. Hyphens, extra dots, and numbers in the
+            domain portion are all worth a second look.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ What to do ============ -->
+  <section class="section">
+    <div class="wrap">
+      <span class="eyebrow">If it happens to you</span>
+      <h2>You clicked. Now what?</h2>
+      <p class="lede mb-6">
+        Clicking a phishing link is not a character flaw, it is a Tuesday. What matters is what
+        you do in the next ten minutes.
+      </p>
+      <div class="grid grid--3" id="report-steps">
+        <!-- Rendered from assets/js/content.js -->
+      </div>
+      <div class="callout callout--warn mt-6">
+        <div class="callout__title">Do not be embarrassed — report it</div>
+        <p class="small mb-0">
+          The people who get hurt are the ones who stay quiet and hope nobody notices. Reporting
+          a click within minutes usually lets IT reset credentials and block the sender before
+          anyone else is affected. Hiding it is what turns a minor incident into a serious one.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Live demos (pending) ============ -->
+  <section class="section section--cream">
+    <div class="wrap">
+      <span class="eyebrow">Coming soon</span>
+      <h2>Real phishing samples — pending approval</h2>
+      <p class="lede mb-6">
+        We have asked Union IT for permission to display sanitized examples of phishing messages
+        that actually reached campus inboxes. Here is what is coming.
+      </p>
+
+      <div class="grid grid--3">
+        <article class="card">
+          <div class="card__icon" aria-hidden="true">&#9993;</div>
+          <h3>Real-world samples</h3>
+          <p class="small">Anonymized screenshots of genuine phishing messages sent to Union accounts, with the identifying details removed and the tells annotated.</p>
+          <p class="mb-0"><span class="badge badge--ph">Awaiting IT approval</span></p>
+        </article>
+        <article class="card">
+          <div class="card__icon" aria-hidden="true">&#127917;</div>
+          <h3>Demonstration attacks</h3>
+          <p class="small">Walkthroughs of common techniques — a fake login page, a look-alike sender address, a malicious attachment — shown in a controlled, non-functional sandbox.</p>
+          <p class="mb-0"><span class="badge badge--ph">Awaiting IT approval</span></p>
+        </article>
+        <article class="card">
+          <div class="card__icon" aria-hidden="true">&#128202;</div>
+          <h3>Campus results</h3>
+          <p class="small">Aggregate, anonymous statistics from club-run awareness campaigns, so the campus can see which attack types are actually catching people.</p>
+          <p class="mb-0"><span class="badge badge--ph">Awaiting IT approval</span></p>
+        </article>
+      </div>
+
+      <div class="callout callout--warn mt-6">
+        <div class="callout__title">Why this section is empty on purpose</div>
+        <p class="small mb-0">
+          Publishing real phishing samples requires care: some contain live infrastructure,
+          working links, or information about real people. We would rather publish nothing until
+          Union IT has reviewed and approved exactly what goes up. Nothing in this section will
+          appear until that approval is in hand.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CTA ============ -->
+  <section class="section">
+    <div class="wrap center">
+      <span class="eyebrow">Ready?</span>
+      <h2>Test yourself in five minutes</h2>
+      <p class="lede mb-6">
+        Start with the quiz. It is the fastest way to find out which tricks you already catch and
+        which ones you do not.
+      </p>
+      <div class="btn-row" style="justify-content:center">
+        <a class="btn btn--primary btn--lg" href="quiz.html">Start the Real or Fake quiz</a>
+        <a class="btn btn--ghost btn--lg" href="get-involved.html">Join the club</a>
+      </div>
+      <p class="small muted mt-6 mb-0">
+        Built and maintained by CDEC members. If you find a bug or want to contribute an example,
+        tell an officer.
+      </p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="site-footer__grid">
+      <div>
+        <div class="footer-brand">
+          <svg class="brand__mark" viewBox="0 0 48 48" role="img" aria-label="CDEC logo">
+            <rect width="48" height="48" rx="10" fill="#9A0000"/>
+            <path d="M19 14 10 24l9 10" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M29 14l9 10-9 10" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="24" cy="24" r="2.4" fill="#fff"/>
+          </svg>
+          <span class="brand__text">
+            <span class="brand__name">CDEC</span>
+            <span class="brand__sub">Union University</span>
+          </span>
+        </div>
+        <p class="mb-0">The Computer Development and Engagement Club — a student organization at Union University in Jackson, Tennessee.</p>
+      </div>
+      <div>
+        <h4>Explore</h4>
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="about.html">About the club</a></li>
+          <li><a href="history.html">Our history</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Get involved</h4>
+        <ul>
+          <li><a href="leadership.html">Leadership</a></li>
+          <li><a href="get-involved.html">How to join</a></li>
+          <li><a href="phish-hub.html">Phishing Hub</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contact</h4>
+        <ul>
+          <li data-meeting>Meeting details</li>
+          <li><span data-org="email">Club email</span></li>
+          <li><a href="leadership.html">Officer contacts</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="site-footer__bottom">
+      <span>&copy; <span data-year>2026</span> CDEC &middot; Union University &middot; Jackson, Tennessee</span>
+      <span>Student-run site. Not an official publication of Union University. Items marked &ldquo;Placeholder&rdquo; are sample content.</span>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/js/content.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/cms.js?v=8"></script>
+</body>
+</html>
