@@ -191,7 +191,8 @@ identifies the site and grants nothing.
 
 ## Contact form
 
-`/contact/` posts to `/api/contact` in `worker.js`. The Worker validates the
+`/contact/` posts to `/api/contact` in `worker.js`. The form is the primary
+contact path and appears above LinkedIn and GitHub. The Worker validates the
 message, hashes the sender IP with `CONTACT_SALT` for a two-per-minute limit, and
 stores it in D1 (`DB` → `ethan-king-portfolio-contact`). The form works without
 JavaScript through a normal form POST plus a 303 redirect to `/contact/thanks/`
@@ -201,7 +202,8 @@ status message. No email address is exposed.
 - Schema: `db/contact.sql`. Apply it with `npm run contact:schema`; for local
   workerd use `npm run contact:schema:local` after `wrangler dev` has created
   the local database.
-- Read submissions: `npm run messages` (latest 50, newest first).
+- Read submissions: `npm run messages` (latest 50, newest first). This remains
+  the full message source of truth.
 - Local preview of the API needs `wrangler dev`, not `astro dev`, because the
   endpoint lives in the Worker.
 - Spam controls: off-screen honeypot field, 4,000-character message cap,
@@ -211,9 +213,22 @@ status message. No email address is exposed.
   the D1 inbox is easy to clean with one SQL delete.
 - Secret: `wrangler secret put CONTACT_SALT` salts the IP hash used for rate
   limiting. Without it the form still works, but the hash is less private.
-- Notifications: the form only writes to D1. `npm run messages` prints the latest
-  50. An email or push provider can be added after the insert later; the form and
-  the stored message do not depend on it.
+- Alerts: set `CONTACT_ALERT_URL` to a private ntfy-compatible topic URL. After
+  each successful D1 insert, the Worker POSTs the inquiry number only; the name,
+  email and message stay in D1. The alert is best-effort: failures are logged and
+  do not turn a saved message into an error. The live topic is on
+  `ntfy.envs.net`; `ntfy.sh` times out from Workers' shared egress IPs, so test a
+  replacement host with a live insert before switching. Subscribe to the topic in
+  ntfy's web or mobile client. Never commit the topic URL.
+- Health: `GET /api/health` runs the read-only, table-aware query
+  `SELECT 1 FROM messages LIMIT 1` against D1 and returns
+  `{ "ok": true, "d1": "ok" }`; an unavailable binding, missing table or failed
+  query returns 503. It exposes no row data or counts. Check it with
+  `curl -fsS https://ethan-king-portfolio.judson-rec.workers.dev/api/health`.
+- Privacy/retention: the form tells visitors that their note is stored for
+  replies, that the owner receives a short alert that a message arrived, that
+  their name/email/note stay in D1, that data is not sold or shared, and that
+  inquiries are deleted when no longer needed or on request.
 
 ## Print
 

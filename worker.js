@@ -2,9 +2,10 @@
  * Static asset host plus the portfolio's contact endpoint.
  *
  * Every page is prerendered, so the Worker serves `dist/` and hands unknown
- * paths the generated 404 page instead of a blank Cloudflare error. The one
- * dynamic route is `POST /api/contact`, which stores a message in D1 and
- * optionally pushes a notification to a private ntfy topic.
+ * paths the generated 404 page instead of a blank Cloudflare error. The
+ * dynamic routes are `POST /api/contact`, which stores a message in D1 and
+ * alerts a private ntfy-compatible topic after the commit, and `GET /api/health`,
+ * a read-only D1 connectivity check.
  */
 
 const MAX_BODY_BYTES = 12_000;
@@ -24,10 +25,11 @@ const json = (body, status = 200, headers = {}) =>
   });
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
-    if (url.pathname === '/api/contact') return handleContact(request, env);
+    if (url.pathname === '/api/health') return handleHealth(request, env);
+    if (url.pathname === '/api/contact') return handleContact(request, env, ctx);
     if (url.pathname.startsWith('/api/')) return json({ error: 'Not found' }, 404);
 
     const response = await env.ASSETS.fetch(request);
@@ -51,7 +53,24 @@ export default {
   },
 };
 
-async function handleContact(request, env) {
+async function handleHealth(request, env) {
+  if (request.method !== 'GET') {
+    return json({ error: 'Method not allowed' }, 405, { Allow: 'GET' });
+  }
+  if (!env.DB) return json({ ok: false, d1: 'unavailable' }, 503);
+
+  try {
+    // Read-only, but table-aware: a missing or broken messages table must fail.
+    // The result is intentionally not returned or counted.
+    await env.DB.prepare('SELECT 1 FROM messages LIMIT 1').first()
+    return json({ ok: true, d1: 'ok' })
+  } catch (cause) {
+    console.error('health check failed', cause)
+    return json({ ok: false, d1: 'unavailable' }, 503)
+  }
+}
+
+async function handleContact(request, env, ctx) {
   if (request.method !== 'POST') {
     return json({ error: 'Method not allowed' }, 405, { Allow: 'POST' });
   }
@@ -131,6 +150,7 @@ async function handleContact(request, env) {
     `${request.headers.get('CF-Connecting-IP') || 'unknown'}:${env.CONTACT_SALT || ''}`,
   );
 
+  let messageId = null;
   try {
     const recent = await env.DB.prepare(
       "SELECT COUNT(*) AS n FROM messages WHERE ip_hash = ? AND created_at > datetime('now', '-1 minute')",
@@ -141,17 +161,50 @@ async function handleContact(request, env) {
       return error('Please wait a minute before sending another message.', 429);
     }
 
-    await env.DB.prepare(
+    const inserted = await env.DB.prepare(
       'INSERT INTO messages (name, email, message, ip_hash) VALUES (?, ?, ?, ?)',
     )
       .bind(name, email, message, ipHash)
       .run();
+    messageId = inserted.meta?.last_row_id ?? null;
   } catch (cause) {
     console.error('contact insert failed', cause);
     return error('The message could not be saved. Please try again.', 500);
   }
 
+  // The insert is the source of truth. A notification failure must not turn a
+  // saved inquiry into an error for the sender, and waitUntil keeps the fetch
+  // off the response path.
+  const alert = sendContactAlert(env, { id: messageId }).catch((cause) => {
+    console.error('contact alert failed', cause);
+  });
+  if (ctx?.waitUntil) ctx.waitUntil(alert);
+  else await alert;
+
   return isForm ? successRedirect(url) : json({ ok: true });
+}
+
+async function sendContactAlert(env, { id }) {
+  if (!env.CONTACT_ALERT_URL) return;
+
+  const response = await fetch(env.CONTACT_ALERT_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'text/plain; charset=utf-8',
+      Title: 'New portfolio inquiry',
+      Priority: 'high',
+      Tags: 'email',
+    },
+    body: [
+      id === null ? 'New inquiry saved.' : `Inquiry #${id} saved.`,
+      'Open D1 for the full message.',
+    ].join('\n'),
+    signal: AbortSignal.timeout(5000),
+  });
+
+  if (!response.ok) {
+    throw new Error(`alert webhook returned HTTP ${response.status}`);
+  }
 }
 
 function clean(value, max) {

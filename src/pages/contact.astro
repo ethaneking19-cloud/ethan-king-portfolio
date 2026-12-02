@@ -10,39 +10,25 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     <p class="kicker">Contact</p>
     <h1 class="page-title">Contact</h1>
     <p class="page-intro">
-      The fastest way to reach me is LinkedIn. Send a message and I'll reply within two
-      working days, including the ones that turn into a no.
+      The best way to reach me is the form below. I reply within two working days,
+      including the ones that turn into a no.
     </p>
 
-    <a
-      class="mail"
-      href="https://www.linkedin.com/in/ethan-king-tn/"
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      linkedin.com/in/ethan-king-tn
-    </a>
-
-    <div class="contact-list">
-      <a href="https://www.linkedin.com/in/ethan-king-tn/" target="_blank" rel="noopener noreferrer">
-        <span>LinkedIn</span>
-        <span class="mono">/in/ethan-king-tn <span aria-hidden="true">↗</span></span>
-      </a>
-      <a href="https://github.com/ethaneking19-cloud" target="_blank" rel="noopener noreferrer">
-        <span>GitHub</span>
-        <span class="mono">/ethaneking19-cloud <span aria-hidden="true">↗</span></span>
-      </a>
-    </div>
-
     <section class="contact-form-wrap" aria-labelledby="message-heading">
-      <p class="kicker">Or send a message</p>
+      <p class="kicker">Send a message</p>
       <h2 class="contact-form-title" id="message-heading">Tell me what you have in mind.</h2>
       <p class="contact-form-intro">
-        A sentence or two is enough. I reply within two working days, including the ones
-        that turn into a no.
+        A sentence or two is enough. Tell me what you're making, what's stuck, and
+        roughly when you need it.
       </p>
 
-      <form class="contact-form" action="/api/contact" method="post" data-contact-form>
+      <form
+        class="contact-form"
+        action="/api/contact"
+        method="post"
+        data-contact-form
+        aria-describedby="contact-privacy"
+      >
         <div class="field">
           <label for="contact-name">Name</label>
           <input
@@ -93,10 +79,31 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           <p class="contact-form-status mono" data-contact-status role="status" aria-live="polite"></p>
         </div>
 
-        <p class="contact-form-note mono">
-          Your note is stored privately so I can reply — no newsletter, no sharing.
+        <p class="contact-form-note" id="contact-privacy">
+          Your note is stored privately in my database and used only to reply. I get a
+          short alert that a message arrived; your name, email and note stay in the
+          database. I don't sell or share them, and I delete inquiries when they're no
+          longer needed or whenever you ask.
         </p>
       </form>
+    </section>
+
+    <section class="contact-elsewhere" aria-labelledby="elsewhere-heading">
+      <h2 class="kicker" id="elsewhere-heading">Elsewhere</h2>
+      <p class="contact-elsewhere-intro">
+        Prefer LinkedIn? You can also find me there, or on GitHub.
+      </p>
+
+      <div class="contact-list">
+        <a href="https://www.linkedin.com/in/ethan-king-tn/" target="_blank" rel="noopener noreferrer">
+          <span>LinkedIn</span>
+          <span class="mono">/in/ethan-king-tn <span aria-hidden="true">↗</span></span>
+        </a>
+        <a href="https://github.com/ethaneking19-cloud" target="_blank" rel="noopener noreferrer">
+          <span>GitHub</span>
+          <span class="mono">/ethaneking19-cloud <span aria-hidden="true">↗</span></span>
+        </a>
+      </div>
     </section>
 
     <p class="mono" style="margin-top: 40px;">

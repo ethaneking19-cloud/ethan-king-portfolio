@@ -1006,22 +1006,17 @@ body {
 /* ============================================================
    Contact
    ============================================================ */
-.mail {
-  display: inline-block;
-  margin-top: 28px;
-  font-family: var(--font-display);
-  font-weight: 300;
-  font-size: clamp(1.9rem, 5.2vw, 3.4rem);
-  letter-spacing: -0.03em;
-  line-height: 1;
-  border-bottom: 2px solid var(--rule);
-  padding-bottom: 10px;
-  transition: color 0.22s ease, border-color 0.22s ease;
+.contact-elsewhere {
+  max-width: 760px;
+  margin-top: clamp(48px, 7vw, 76px);
+  padding-top: 26px;
+  border-top: 1px solid var(--rule);
 }
 
-.mail:hover {
-  color: var(--accent);
-  border-color: var(--accent);
+.contact-elsewhere-intro {
+  margin-top: 14px;
+  max-width: 48ch;
+  color: var(--muted);
 }
 
 .contact-list {
@@ -1049,6 +1044,10 @@ body {
 
 .contact-list .mono {
   font-size: 10.5px;
+}
+
+.contact-elsewhere .contact-list {
+  margin-top: 24px;
 }
 
 /* ============================================================
@@ -1146,7 +1145,10 @@ body {
 }
 
 .contact-form-note {
+  max-width: 62ch;
   color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.6;
 }
 
 /* Off-screen rather than display:none: bots skip what is not rendered. */
