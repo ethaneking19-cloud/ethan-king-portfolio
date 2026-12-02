@@ -17,17 +17,12 @@
  * deployment; this is deliberately separate from SMOKE_BASE_URL because Astro
  * preview does not apply `_headers`.
  */
-import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright-core'
+import { openBrowserSession } from './browser-preview.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const BASE_URL = (process.env.CSP_BASE_URL || 'http://127.0.0.1:8787').replace(/\/+$/, '')
-const BASE_ORIGIN = new URL(BASE_URL).origin
-const BASE_HOST = new URL(BASE_URL).hostname
-const EXPLICIT_BASE = Boolean(process.env.CSP_BASE_URL)
 
 const TRANSITIONS = ['/work/', '/about/', '/contact/']
 
@@ -63,115 +58,6 @@ function discoverRoutes() {
   // Exercise the Worker's synthetic 404 path, not the redirecting asset.
   routes.push({ path: '/missing-page/', status: 404 })
   return routes
-}
-
-const CHROME_CANDIDATES = [
-  process.env.CHROME_PATH,
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  '/usr/bin/google-chrome',
-  '/usr/bin/chromium',
-  '/usr/bin/chromium-browser',
-].filter(Boolean)
-
-let worker = null
-let workerLog = ''
-
-const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
-
-async function isBaseUp() {
-  try {
-    const response = await fetch(`${BASE_URL}/work/`, { signal: AbortSignal.timeout(2500) })
-    return response.ok
-  } catch {
-    return false
-  }
-}
-
-function stopWorker() {
-  if (!worker || worker.exitCode !== null) return
-  if (process.platform === 'win32') {
-    spawnSync('taskkill', ['/pid', String(worker.pid), '/T', '/F'], { stdio: 'ignore' })
-  } else {
-    worker.kill('SIGTERM')
-  }
-}
-
-async function ensureBase() {
-  if (await isBaseUp()) {
-    // Do not trust a process merely because it owns the default port: it may
-    // be an old build and would hide a regression.
-    if (!EXPLICIT_BASE) {
-      throw new Error(
-        `a server is already running at ${BASE_URL}; stop it or set CSP_BASE_URL to use that exact deployment`,
-      )
-    }
-    return
-  }
-
-  if (BASE_HOST !== '127.0.0.1' && BASE_HOST !== 'localhost') {
-    throw new Error(`CSP_BASE_URL is not reachable: ${BASE_URL}`)
-  }
-
-  const base = new URL(BASE_URL)
-  if (!fs.existsSync(path.join(ROOT, 'dist', 'index.html'))) {
-    throw new Error('dist/ is missing; run npm run build first')
-  }
-
-  const wrangler = process.env.WRANGLER || 'wrangler'
-  const args = [
-    'dev',
-    '--port',
-    base.port || '8787',
-    '--ip',
-    '127.0.0.1',
-    '--compatibility-date',
-    // The installed Wrangler's bundled workerd does not yet know the deploy
-    // compatibility date. This override only affects the local check; the
-    // deployed Worker keeps the date from wrangler.jsonc.
-    process.env.WRANGLER_COMPATIBILITY_DATE || '2026-08-06',
-  ]
-  const onWindows = process.platform === 'win32'
-  worker = spawn(
-    onWindows ? process.env.ComSpec || 'cmd.exe' : wrangler,
-    onWindows ? ['/d', '/s', '/c', [wrangler, ...args].join(' ')] : args,
-    {
-      cwd: ROOT,
-      env: process.env,
-      shell: false,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    },
-  )
-  worker.stdout.on('data', (chunk) => {
-    workerLog = `${workerLog}${chunk}`.slice(-6000)
-  })
-  worker.stderr.on('data', (chunk) => {
-    workerLog = `${workerLog}${chunk}`.slice(-6000)
-  })
-  worker.on('error', (error) => {
-    workerLog = `${workerLog}${error.message}\n`.slice(-6000)
-  })
-
-  const deadline = Date.now() + 45_000
-  while (Date.now() < deadline) {
-    if (worker.exitCode !== null) {
-      throw new Error(`wrangler dev exited (${worker.exitCode}).\n${workerLog}`)
-    }
-    if (await isBaseUp()) return
-    await delay(250)
-  }
-  throw new Error(`wrangler dev did not become ready at ${BASE_URL}.\n${workerLog}`)
-}
-
-function findChrome() {
-  const found = CHROME_CANDIDATES.find((candidate) => fs.existsSync(candidate))
-  if (!found) {
-    throw new Error('Chrome or Edge was not found; set CHROME_PATH to its executable.')
-  }
-  return found
 }
 
 function scriptPolicy(response) {
@@ -226,13 +112,35 @@ function formatViolation(violation) {
 }
 
 async function main() {
-  await ensureBase()
-
-  const browser = await chromium.launch({
-    executablePath: findChrome(),
-    headless: true,
-    args: ['--disable-dev-shm-usage'],
+  const session = await openBrowserSession({
+    envName: 'CSP_BASE_URL',
+    defaultBaseUrl: 'http://127.0.0.1:8787',
+    serverLabel: 'wrangler dev',
+    requiredFile: 'dist/index.html',
+    timeoutMs: 45_000,
+    startServer: (baseUrl) => {
+      const base = new URL(baseUrl)
+      const wrangler = process.env.WRANGLER || 'wrangler'
+      const args = [
+        'dev',
+        '--port',
+        base.port || '8787',
+        '--ip',
+        '127.0.0.1',
+        '--compatibility-date',
+        // The installed Wrangler's bundled workerd does not yet know the
+        // deploy compatibility date. This override only affects the local
+        // check; the deployed Worker keeps the date from wrangler.jsonc.
+        process.env.WRANGLER_COMPATIBILITY_DATE || '2026-08-06',
+      ]
+      const onWindows = process.platform === 'win32'
+      return {
+        command: onWindows ? process.env.ComSpec || 'cmd.exe' : wrangler,
+        args: onWindows ? ['/d', '/s', '/c', [wrangler, ...args].join(' ')] : args,
+      }
+    },
   })
+  const { browser, baseUrl, origin } = session
 
   const consoleCspErrors = []
 
@@ -266,7 +174,7 @@ async function main() {
       if (!/content security policy/i.test(text) || !/script/i.test(text)) return
       const location = message.location()
       try {
-        if (location.url && new URL(location.url).origin !== BASE_ORIGIN) return
+        if (location.url && new URL(location.url).origin !== origin) return
       } catch {
         // Keep messages with no parseable location; they belong to this page.
       }
@@ -275,7 +183,7 @@ async function main() {
 
     const routes = discoverRoutes()
     for (const route of routes) {
-      const response = await page.goto(`${BASE_URL}${route.path}`, {
+      const response = await page.goto(`${baseUrl}${route.path}`, {
         waitUntil: 'domcontentloaded',
         timeout: 30_000,
       })
@@ -298,7 +206,7 @@ async function main() {
       console.log(`✓ ${route.path} (${response.status()}, ${hashes} script hashes)`)
     }
 
-    await page.goto(`${BASE_URL}/`, { waitUntil: 'domcontentloaded' })
+    await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' })
     await page.waitForTimeout(300)
     for (const target of TRANSITIONS) {
       await page.locator(`.nav a[href="${target}"]`).click()
@@ -317,15 +225,13 @@ async function main() {
 
     await context.close()
   } finally {
-    await browser.close()
-    stopWorker()
+    await session.close()
   }
 
   console.log('\n✓ no script CSP violations across portfolio routes and transitions')
 }
 
 main().catch((error) => {
-  stopWorker()
   console.error(`\n✗ ${error.message}`)
   process.exitCode = 1
 })

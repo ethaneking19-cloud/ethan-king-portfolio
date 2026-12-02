@@ -14,17 +14,13 @@
  *
  * Use SMOKE_BASE_URL to test an already-running server instead of starting one.
  */
-import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright-core'
+import { openBrowserSession } from './browser-preview.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const CONTENT_DIR = path.join(ROOT, 'src', 'content', 'projects')
-const BASE_URL = (process.env.SMOKE_BASE_URL || 'http://127.0.0.1:4321').replace(/\/+$/, '')
-const BASE_ORIGIN = new URL(BASE_URL).origin
-const EXPLICIT_BASE = Boolean(process.env.SMOKE_BASE_URL)
 
 const MARKERS = {
   'cdec-website': 'CDEC',
@@ -37,23 +33,6 @@ const MARKERS = {
 
 const PHONE_VIEWPORT = { width: 390, height: 844 }
 const PHONE_TOLERANCE = 1
-
-const CHROME_CANDIDATES = [
-  process.env.CHROME_PATH,
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  '/usr/bin/google-chrome',
-  '/usr/bin/chromium',
-  '/usr/bin/chromium-browser',
-].filter(Boolean)
-
-let preview = null
-let previewLog = ''
-
-const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 function readProjects() {
   const projects = []
@@ -87,74 +66,6 @@ function readProjects() {
   return projects
 }
 
-async function isBaseUp() {
-  try {
-    const response = await fetch(`${BASE_URL}/work/`, { signal: AbortSignal.timeout(2500) })
-    return response.ok
-  } catch {
-    return false
-  }
-}
-
-function stopPreview() {
-  if (!preview || preview.exitCode !== null) return
-  if (process.platform === 'win32') {
-    spawnSync('taskkill', ['/pid', String(preview.pid), '/T', '/F'], { stdio: 'ignore' })
-  } else {
-    preview.kill('SIGTERM')
-  }
-}
-
-async function ensureBase() {
-  if (await isBaseUp()) {
-    // A stale preview on 4321 must not make the suite pass against the wrong
-    // build. Only an explicitly selected server is reused.
-    if (!EXPLICIT_BASE) {
-      throw new Error(
-        `a server is already running at ${BASE_URL}; stop it or set SMOKE_BASE_URL to use that exact server`,
-      )
-    }
-    return
-  }
-
-  const distWork = path.join(ROOT, 'dist', 'work', 'index.html')
-  if (!fs.existsSync(distWork)) {
-    throw new Error('dist/work/ is missing; run npm run build first')
-  }
-
-  const base = new URL(BASE_URL)
-  const astro = path.join(ROOT, 'node_modules', 'astro', 'bin', 'astro.mjs')
-  preview = spawn(
-    process.execPath,
-    [astro, 'preview', '--host', base.hostname, '--port', base.port || '4321'],
-    { cwd: ROOT, env: process.env, stdio: ['ignore', 'pipe', 'pipe'] },
-  )
-  preview.stdout.on('data', (chunk) => {
-    previewLog = `${previewLog}${chunk}`.slice(-6000)
-  })
-  preview.stderr.on('data', (chunk) => {
-    previewLog = `${previewLog}${chunk}`.slice(-6000)
-  })
-
-  const deadline = Date.now() + 30_000
-  while (Date.now() < deadline) {
-    if (preview.exitCode !== null) {
-      throw new Error(`astro preview exited (${preview.exitCode}).\n${previewLog}`)
-    }
-    if (await isBaseUp()) return
-    await delay(250)
-  }
-  throw new Error(`astro preview did not become ready at ${BASE_URL}.\n${previewLog}`)
-}
-
-function findChrome() {
-  const found = CHROME_CANDIDATES.find((candidate) => fs.existsSync(candidate))
-  if (!found) {
-    throw new Error('Chrome or Edge was not found; set CHROME_PATH to its executable.')
-  }
-  return found
-}
-
 function isExpectedLocalConsoleError(error) {
   try {
     const url = new URL(error.url)
@@ -168,8 +79,8 @@ function isExpectedLocalConsoleError(error) {
   }
 }
 
-function demoUrlFilter(project) {
-  const expected = new URL(project.embed, BASE_URL)
+function demoUrlFilter(project, baseUrl, baseOrigin) {
+  const expected = new URL(project.embed, baseUrl)
   const demoPath = expected.pathname.replace(/index\.html$/, '')
 
   return (raw) => {
@@ -177,7 +88,7 @@ function demoUrlFilter(project) {
       const url = new URL(raw)
       if (url.origin !== expected.origin) return false
       if (/\/favicon(?:\.ico)?$/i.test(url.pathname)) return false
-      return expected.origin !== BASE_ORIGIN || url.pathname.startsWith(demoPath)
+      return expected.origin !== baseOrigin || url.pathname.startsWith(demoPath)
     } catch {
       return false
     }
@@ -245,12 +156,12 @@ async function checkPhoneViewport(page, iframe, frame) {
   return PHONE_VIEWPORT
 }
 
-async function checkDemo(browser, project) {
+async function checkDemo(browser, project, baseUrl, baseOrigin) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
   const page = await context.newPage()
-  const expected = new URL(project.embed, BASE_URL)
+  const expected = new URL(project.embed, baseUrl)
   const demoPath = expected.pathname.replace(/index\.html$/, '')
-  const isDemoUrl = demoUrlFilter(project)
+  const isDemoUrl = demoUrlFilter(project, baseUrl, baseOrigin)
   const pageErrors = []
   const consoleErrors = []
   const failedRequests = []
@@ -274,7 +185,7 @@ async function checkDemo(browser, project) {
   })
 
   try {
-    await page.goto(`${BASE_URL}/work/${project.slug}/`, {
+    await page.goto(`${baseUrl}/work/${project.slug}/`, {
       waitUntil: 'domcontentloaded',
       timeout: 30_000,
     })
@@ -284,11 +195,11 @@ async function checkDemo(browser, project) {
     const src = await iframe.getAttribute('src')
     if (!src) throw new Error('the case study has no iframe src')
 
-    const actualSrc = new URL(src, BASE_URL)
+    const actualSrc = new URL(src, baseUrl)
     if (actualSrc.origin !== expected.origin) {
       throw new Error(`iframe src is ${actualSrc.href}, expected ${expected.href}`)
     }
-    if (expected.origin === BASE_ORIGIN && !actualSrc.pathname.startsWith(demoPath)) {
+    if (expected.origin === baseOrigin && !actualSrc.pathname.startsWith(demoPath)) {
       throw new Error(`iframe src path is ${actualSrc.pathname}, expected ${demoPath}`)
     }
 
@@ -314,7 +225,7 @@ async function checkDemo(browser, project) {
     if (frameUrl.origin !== expected.origin) {
       throw new Error(`iframe landed on ${frameUrl.href}, expected ${expected.origin}`)
     }
-    if (expected.origin === BASE_ORIGIN && !frameUrl.pathname.startsWith(demoPath)) {
+    if (expected.origin === baseOrigin && !frameUrl.pathname.startsWith(demoPath)) {
       throw new Error(`iframe landed on ${frameUrl.pathname}, expected ${demoPath}`)
     }
 
@@ -345,20 +256,29 @@ async function checkDemo(browser, project) {
 
 async function main() {
   const projects = readProjects()
-  await ensureBase()
-
-  const browser = await chromium.launch({
-    executablePath: findChrome(),
-    headless: true,
-    args: ['--disable-dev-shm-usage'],
+  const session = await openBrowserSession({
+    envName: 'SMOKE_BASE_URL',
+    defaultBaseUrl: 'http://127.0.0.1:4321',
+    serverLabel: 'astro preview',
+    requiredFile: 'dist/work/index.html',
+    timeoutMs: 30_000,
+    startServer: (baseUrl) => {
+      const base = new URL(baseUrl)
+      const astro = path.join(ROOT, 'node_modules', 'astro', 'bin', 'astro.mjs')
+      return {
+        command: process.execPath,
+        args: [astro, 'preview', '--host', base.hostname, '--port', base.port || '4321'],
+      }
+    },
   })
+  const { browser, baseUrl, origin } = session
 
   const failures = []
   try {
     for (const project of projects) {
       const started = Date.now()
       try {
-        const { phoneViewport } = await checkDemo(browser, project)
+        const { phoneViewport } = await checkDemo(browser, project, baseUrl, origin)
         const phone = phoneViewport
           ? ` [phone ${phoneViewport.width}×${phoneViewport.height}, desktop + narrow]`
           : ''
@@ -369,8 +289,7 @@ async function main() {
       }
     }
   } finally {
-    await browser.close()
-    stopPreview()
+    await session.close()
   }
 
   if (failures.length) {
@@ -380,7 +299,6 @@ async function main() {
 }
 
 main().catch((error) => {
-  stopPreview()
   console.error(`\n✗ ${error.message}`)
   process.exitCode = 1
 })
