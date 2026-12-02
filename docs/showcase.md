@@ -115,7 +115,7 @@ swaps it in only after verification, so a failed rebuild leaves the previous dem
 Judson Rec is a server-rendered Next.js/OpenNext app, and Roll Call writes answers to D1,
 so a static copy would not be the app. The case study embeds a separate free Worker:
 
-- `https://judson-rec-demo.judson-rec.workers.dev`
+- `https://judson-rec-demo.ethanking.workers.dev`
 - D1 database `judson-rec-demo`, separate from production `judson-rec`
 - `DEMO_DATA=on` applies the sample seed to that database
 - `DEMO_FRAME_ORIGINS` swaps `X-Frame-Options` for `Content-Security-Policy:
@@ -126,9 +126,9 @@ From the local checkout:
 
 ```bash
 node scripts/patch-opennext.mjs
-SITE_URL=https://judson-rec-demo.judson-rec.workers.dev \
+SITE_URL=https://judson-rec-demo.ethanking.workers.dev \
 DEMO_DATA=on \
-DEMO_FRAME_ORIGINS="https://ethan-king-portfolio.judson-rec.workers.dev https://ethan-king-portfolio-6811w7.freebuff.site http://localhost:4321 http://127.0.0.1:4321" \
+DEMO_FRAME_ORIGINS="https://ethan-king-portfolio.ethanking.workers.dev https://ethan-king-portfolio-6811w7.freebuff.site http://localhost:4321 http://127.0.0.1:4321" \
   npx opennextjs-cloudflare build
 rm -rf .deploy-build/judson-demo
 cp -a .open-next .deploy-build/judson-demo
@@ -192,7 +192,7 @@ with:
 
 ```bash
 npm run csp
-CSP_BASE_URL=https://ethan-king-portfolio.judson-rec.workers.dev npm run csp
+CSP_BASE_URL=https://ethan-king-portfolio.ethanking.workers.dev npm run csp
 ```
 
 For every case study it checks the iframe's `src`, waits for a demo-specific marker inside
@@ -206,8 +206,8 @@ server; Judson's CSP currently allows `http://127.0.0.1:4321`. When testing the 
 suite, set both targets explicitly:
 
 ```bash
-CSP_BASE_URL=https://ethan-king-portfolio.judson-rec.workers.dev \
-SMOKE_BASE_URL=https://ethan-king-portfolio.judson-rec.workers.dev \
+CSP_BASE_URL=https://ethan-king-portfolio.ethanking.workers.dev \
+SMOKE_BASE_URL=https://ethan-king-portfolio.ethanking.workers.dev \
   npm run smoke
 ```
 

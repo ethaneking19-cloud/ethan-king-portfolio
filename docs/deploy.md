@@ -1,9 +1,9 @@
 # Deploying
 
-**Live:** https://ethan-king-portfolio.judson-rec.workers.dev
+**Live:** https://ethan-king-portfolio.ethanking.workers.dev
 
 Cloudflare Worker `ethan-king-portfolio`, on the Cloudflare account with the
-`judson-rec` Workers subdomain. Static build from `dist/` served as Workers
+`ethanking` Workers subdomain. Static build from `dist/` served as Workers
 assets, with the Worker also handling the contact form and the 404 fallback so
 both carry the portfolio's security policy.
 
@@ -80,7 +80,7 @@ keep pointing at the `workers.dev` host.
 
 ## Second Worker — No More Everyday Problems
 
-**Live:** https://no-more-everyday-problems.judson-rec.workers.dev
+**Live:** https://no-more-everyday-problems.ethanking.workers.dev
 
 Same shape as the portfolio: a static site uploaded as Workers assets, worker name
 `no-more-everyday-problems`. The source is its own repo. Clone it, run the photo pass,
@@ -128,7 +128,7 @@ anything already at 16:10, so re-running it is a no-op rather than a lossy secon
 The site's canonical, Open Graph, JSON-LD and sitemap URLs were also repaired: they
 either named `nomoreeverydayproblems.com`, which was never pointed at this Worker, or
 were missing or relative. Every page now declares the live
-`https://no-more-everyday-problems.judson-rec.workers.dev` address at its final
+`https://no-more-everyday-problems.ethanking.workers.dev` address at its final
 extensionless path, with absolute social images, and the sitemap lists those same
 URLs; `new-page.py` writes the same for future guides.
 
@@ -151,7 +151,7 @@ sed -i 's|images/NoMoreWrinkledClothes\.jpg|images/NoMoreWrinkledClothesHome.jpg
 
 ## Third Worker — Judson Rec demo
 
-**Live:** https://judson-rec-demo.judson-rec.workers.dev
+**Live:** https://judson-rec-demo.ethanking.workers.dev
 
 Separate from the production `judson-rec` Worker and database. It runs the same app with
 `DEMO_DATA=on`, a dedicated D1 database, and a CSP `frame-ancestors` allowlist for this
@@ -224,7 +224,7 @@ status message. No email address is exposed.
   (`SELECT id, name, email, message, ip_hash, created_at FROM messages LIMIT 1`)
   against D1 and returns `{ "ok": true, "d1": "ok" }`; an unavailable binding,
   missing table or partial schema returns 503. It exposes no row data or counts.
-  Check it with `curl -fsS https://ethan-king-portfolio.judson-rec.workers.dev/api/health`.
+  Check it with `curl -fsS https://ethan-king-portfolio.ethanking.workers.dev/api/health`.
 - Privacy/retention: the form tells visitors that their note is stored for
   replies, that the owner receives a short alert that a message arrived, that
   their name/email/note and salted IP hash stay in D1, that data is not sold or

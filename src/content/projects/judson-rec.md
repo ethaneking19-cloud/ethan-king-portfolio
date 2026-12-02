@@ -21,9 +21,9 @@ gallery:
     alt: 'Staff editor for the leagues and camps section, with heading, link label and league cards'
     caption: 'Staff rewrite the page copy and reorder league cards without touching code'
 links:
-  live: 'https://judson-rec.judson-rec.workers.dev'
+  live: 'https://judson-rec.ethanking.workers.dev'
 demo:
-  embed: 'https://judson-rec-demo.judson-rec.workers.dev/'
+  embed: 'https://judson-rec-demo.ethanking.workers.dev/'
   label: 'Live demo — sample data'
   note: "A separate demo copy on its own free Worker and database. Try the week board, then open Roll Call and tap I'm in on an open session — the ministry's live site and real headcounts are untouched."
   device: 'mobile'
