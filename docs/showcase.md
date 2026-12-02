@@ -122,6 +122,11 @@ so a static copy would not be the app. The case study embeds a separate free Wor
   frame-ancestors ...` and adds `X-Robots-Tag: noindex`; production builds leave it unset
   and keep `X-Frame-Options: SAMEORIGIN`
 
+The deployed demo's CSP is baked at build time. It still names the old portfolio
+origin, so the new portfolio's iframe will be blocked until the demo is rebuilt
+with `DEMO_FRAME_ORIGINS` including
+`https://ethan-king-portfolio.ethanking.workers.dev`.
+
 From the local checkout:
 
 ```bash

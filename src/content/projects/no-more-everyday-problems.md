@@ -37,7 +37,7 @@ I wanted to find out whether the opposite could work as a site. One problem per 
 
 **A fixed shape, repeated ten times.** Each guide runs the same outline — the fix, why it happens, more options by budget, then a comparison table. The consistency is the design: once a reader learns the first page, every other page is easier to read.
 
-**A generator instead of a copy-paste.** `new-page.py` writes the HTML shell for a new guide from the shared template, and `update-related.py` rewrites the related-links blocks so adding one guide updates the nine that point at it. Ten hand-maintained pages would have drifted apart by the third.
+**One content file instead of a copy-paste.** `build.py` renders every page from `content/articles.json`, so a new guide updates the index, related links, sitemap and structured data in one pass. Eleven hand-maintained pages would have drifted apart by the third.
 
 **Search treated as the front door.** Each page carries its own title, description, Open Graph card and JSON-LD, plus a sitemap and robots file. The affiliate links live behind `affiliate.js`, so a tag change happens in one place rather than in every page.
 

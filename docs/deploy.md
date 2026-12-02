@@ -130,7 +130,7 @@ either named `nomoreeverydayproblems.com`, which was never pointed at this Worke
 were missing or relative. Every page now declares the live
 `https://no-more-everyday-problems.ethanking.workers.dev` address at its final
 extensionless path, with absolute social images, and the sitemap lists those same
-URLs; `new-page.py` writes the same for future guides.
+URLs; `build.py` writes the same for future guides.
 
 GitHub Pages also builds the repo at
 `https://ethaneking19-cloud.github.io/no-more-everyday-problems/`. Those canonical tags
