@@ -215,20 +215,20 @@ status message. No email address is exposed.
   limiting. Without it the form still works, but the hash is less private.
 - Alerts: set `CONTACT_ALERT_URL` to a private ntfy-compatible topic URL. After
   each successful D1 insert, the Worker POSTs the inquiry number only; the name,
-  email and message stay in D1. The alert is best-effort: failures are logged and
-  do not turn a saved message into an error. The live topic is on
-  `ntfy.envs.net`; `ntfy.sh` times out from Workers' shared egress IPs, so test a
-  replacement host with a live insert before switching. Subscribe to the topic in
-  ntfy's web or mobile client. Never commit the topic URL.
-- Health: `GET /api/health` runs the read-only, table-aware query
-  `SELECT 1 FROM messages LIMIT 1` against D1 and returns
-  `{ "ok": true, "d1": "ok" }`; an unavailable binding, missing table or failed
-  query returns 503. It exposes no row data or counts. Check it with
-  `curl -fsS https://ethan-king-portfolio.judson-rec.workers.dev/api/health`.
+  email and message stay in D1. Delivery is retried once, then failures are logged
+  with the inquiry number and do not turn a saved message into an error. The live
+  topic is on `ntfy.envs.net`; `ntfy.sh` times out from Workers' shared egress IPs,
+  so test a replacement host with a live insert before switching. Subscribe to the
+  topic in ntfy's web or mobile client. Never commit the topic URL.
+- Health: `GET /api/health` runs a read-only query over every contact column
+  (`SELECT id, name, email, message, ip_hash, created_at FROM messages LIMIT 1`)
+  against D1 and returns `{ "ok": true, "d1": "ok" }`; an unavailable binding,
+  missing table or partial schema returns 503. It exposes no row data or counts.
+  Check it with `curl -fsS https://ethan-king-portfolio.judson-rec.workers.dev/api/health`.
 - Privacy/retention: the form tells visitors that their note is stored for
   replies, that the owner receives a short alert that a message arrived, that
-  their name/email/note stay in D1, that data is not sold or shared, and that
-  inquiries are deleted when no longer needed or on request.
+  their name/email/note and salted IP hash stay in D1, that data is not sold or
+  shared, and that inquiries are deleted when no longer needed or on request.
 
 ## Print
 

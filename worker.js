@@ -60,9 +60,11 @@ async function handleHealth(request, env) {
   if (!env.DB) return json({ ok: false, d1: 'unavailable' }, 503);
 
   try {
-    // Read-only, but table-aware: a missing or broken messages table must fail.
-    // The result is intentionally not returned or counted.
-    await env.DB.prepare('SELECT 1 FROM messages LIMIT 1').first()
+    // Read-only and column-aware: a missing table or a partial migration must
+    // fail. The result is intentionally not returned or counted.
+    await env.DB.prepare(
+      'SELECT id, name, email, message, ip_hash, created_at FROM messages LIMIT 1',
+    ).first()
     return json({ ok: true, d1: 'ok' })
   } catch (cause) {
     console.error('health check failed', cause)
@@ -176,7 +178,7 @@ async function handleContact(request, env, ctx) {
   // saved inquiry into an error for the sender, and waitUntil keeps the fetch
   // off the response path.
   const alert = sendContactAlert(env, { id: messageId }).catch((cause) => {
-    console.error('contact alert failed', cause);
+    console.error(`contact alert failed for inquiry #${messageId ?? 'unknown'}`, cause);
   });
   if (ctx?.waitUntil) ctx.waitUntil(alert);
   else await alert;
@@ -187,24 +189,37 @@ async function handleContact(request, env, ctx) {
 async function sendContactAlert(env, { id }) {
   if (!env.CONTACT_ALERT_URL) return;
 
-  const response = await fetch(env.CONTACT_ALERT_URL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'text/plain; charset=utf-8',
-      Title: 'New portfolio inquiry',
-      Priority: 'high',
-      Tags: 'email',
-    },
-    body: [
-      id === null ? 'New inquiry saved.' : `Inquiry #${id} saved.`,
-      'Open D1 for the full message.',
-    ].join('\n'),
-    signal: AbortSignal.timeout(5000),
-  });
+  const body = [
+    id === null ? 'New inquiry saved.' : `Inquiry #${id} saved.`,
+    'Read it with: npm run messages',
+  ].join('\n');
 
-  if (!response.ok) {
-    throw new Error(`alert webhook returned HTTP ${response.status}`);
+  // One retry covers a transient fetch or 5xx. A delivered alert can be
+  // duplicated if the first response was lost, but a missed inquiry is worse.
+  let lastError;
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    try {
+      const response = await fetch(env.CONTACT_ALERT_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          Title: 'New portfolio inquiry',
+          Priority: 'high',
+          Tags: 'email',
+        },
+        body,
+        signal: AbortSignal.timeout(5000),
+      });
+
+      if (response.ok) return;
+      throw new Error(`alert webhook returned HTTP ${response.status}`);
+    } catch (cause) {
+      lastError = cause;
+      if (attempt === 1) await new Promise((resolve) => setTimeout(resolve, 400));
+    }
   }
+
+  throw lastError;
 }
 
 function clean(value, max) {
