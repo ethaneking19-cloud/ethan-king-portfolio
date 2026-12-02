@@ -35,7 +35,7 @@ I wanted to find out whether the opposite could work as a site. One problem per 
 
 ## The approach
 
-**A fixed shape, repeated ten times.** Each guide runs the same outline — the fix, why it happens, more options by budget, then a comparison table. The consistency is the design: once a reader learns the first page, every other page is easier to read.
+**A fixed shape, repeated eleven times.** Each guide runs the same outline — the fix, why it happens, more options by budget, then a comparison table. The consistency is the design: once a reader learns the first page, every other page is easier to read.
 
 **One content file instead of a copy-paste.** `build.py` renders every page from `content/articles.json`, so a new guide updates the index, related links, sitemap and structured data in one pass. Eleven hand-maintained pages would have drifted apart by the third.
 
