@@ -4,7 +4,7 @@ import ProjectRow from '../components/ProjectRow.astro';
 import { allCategories, getProjects, projectNumber } from '../lib/projects';
 
 const projects = await getProjects();
-const featured = projects.filter((p) => p.data.featured).slice(0, 6);
+const featured = projects.filter((p) => p.data.featured).slice(0, 7);
 const categories = allCategories(projects);
 const entries = String(projects.length).padStart(2, '0');
 const disciplines = String(categories.length).padStart(2, '0');

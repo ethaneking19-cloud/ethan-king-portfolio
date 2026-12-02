@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Smoke-test the six case-study iframes.
+ * Smoke-test the seven case-study iframes.
  *
  * `npm run smoke` builds the site, starts `astro preview` on 4321 when needed,
  * and drives the installed Chrome/Edge through playwright-core. Playwright-core
@@ -28,6 +28,7 @@ const MARKERS = {
   'judson-rec': 'Roll Call',
   'lighthouse-ministry-hub': 'SIGNED IN',
   'no-more-everyday-problems': 'No More Everyday Problems',
+  'no-more-everyday-problems-v2': 'Everyday problems, solved with one good purchase.',
   'realtor-site-builder': 'AgentSites',
 }
 
@@ -60,8 +61,8 @@ function readProjects() {
     projects.push({ slug, title, embed, marker, device })
   }
 
-  if (projects.length !== 6) {
-    throw new Error(`expected 6 case-study demos, found ${projects.length}`)
+  if (projects.length !== 7) {
+    throw new Error(`expected 7 case-study demos, found ${projects.length}`)
   }
   return projects
 }

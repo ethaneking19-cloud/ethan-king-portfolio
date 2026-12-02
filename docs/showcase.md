@@ -1,11 +1,13 @@
 # The /showcase demos
 
-`public/showcase/` holds **build output**, not source. All six case studies now open with a
-working demo inside an iframe (`src/components/DemoFrame.astro`). Four are static builds
-checked in here, so the portfolio stays deployable as plain files — no extra hosts, no CORS,
-no dead iframes if a project's own deployment goes dark. Judson Rec is server-rendered and
-writes to D1, so it embeds a separate demo Worker; Realtor Site Builder frames its live
-deployment.
+`public/showcase/` holds **build output**, not source. Seven case studies open with a
+working demo inside an iframe (`src/components/DemoFrame.astro`). CDEC, Gather and
+Lighthouse Ministry Hub use the static builds checked in here; the two No More Everyday
+Problems versions frame their separate archive Workers, so the original and the rebuild can
+be compared without overwriting either. The old V1 bundle remains in
+`public/showcase/no-more-everyday-problems/` as an offline copy. Judson Rec is
+server-rendered and writes to D1, so it embeds a separate demo Worker; Realtor Site Builder
+frames its live deployment.
 
 Judson Rec and Gather are presented at a fixed 390 × 844 app viewport in a device shell
 (`demo.device: 'mobile'`) so their mobile layouts are what visitors see. On narrow pages
@@ -18,14 +20,16 @@ source project, then regenerate with `node scripts/build-showcase.mjs <name>`.
 | Demo | Path | Source | How it is made |
 | --- | --- | --- | --- |
 | CDEC | `cdec/` | [github.com/ethaneking19-cloud/cdec-website](https://github.com/ethaneking19-cloud/cdec-website) | Static site: clone, copy the pages. |
-| No More Everyday Problems | `no-more-everyday-problems/` | [github.com/ethaneking19-cloud/no-more-everyday-problems](https://github.com/ethaneking19-cloud/no-more-everyday-problems) | Static site: clone, copy, prune unused images, recompress. |
+| No More Everyday Problems — V1 (offline copy) | `no-more-everyday-problems/` | [github.com/ethaneking19-cloud/no-more-everyday-problems](https://github.com/ethaneking19-cloud/no-more-everyday-problems) | Static site: clone, copy, prune unused images, recompress. The case studies embed the archive Workers, not this copy. |
+| No More Everyday Problems — V1 archive | — (external) | [github.com/ethaneking19-cloud/no-more-everyday-problems](https://github.com/ethaneking19-cloud/no-more-everyday-problems) | Archived static build on `no-more-everyday-problems-v1.ethanking.workers.dev`, noindex. |
+| No More Everyday Problems — V2 archive | — (external) | [github.com/ethaneking19-cloud/no-more-everyday-problems](https://github.com/ethaneking19-cloud/no-more-everyday-problems) | Rebuilt static build on `no-more-everyday-problems-v2.ethanking.workers.dev`, noindex. |
 | Gather | `gather/` | local `Calvary College CLT App` repo | Vite build with no Supabase keys, plus a temporary sign-in patch. |
 | Lighthouse Ministry Hub | `lighthouse-ministry-hub/` | local `New project` checkout | Static copy with Supabase disabled, fictional sample roster, auto demo staff, banner. |
 | Judson Rec | — (external) | local `Judson Rec App` checkout | Next.js/OpenNext build with `DEMO_DATA=on`, a separate D1, and a CSP frame allowlist. |
 
-Realtor Site Builder is the one case study that uses its live deployment instead of a
-checked-in copy — it frames fine from `*.pages.dev`. Judson Rec is also external, from a
-dedicated demo Worker; see below.
+Realtor Site Builder frames its live deployment. The two No More Everyday Problems
+versions frame their archive Workers; Judson Rec is also external, from a dedicated demo
+Worker. See below.
 
 ## Running it
 
@@ -38,6 +42,9 @@ node scripts/build-showcase.mjs optimize  # just recompress bundled images
 node scripts/build-showcase.mjs verify    # every reference resolves, exact casing
 node scripts/build-showcase.mjs all       # cloned demos, then images, then verify
 ```
+
+The `nmep` target still builds the checked-in V1 copy for offline review; the portfolio
+embeds the archive Workers.
 
 Requires `git` on PATH and network access for the two clones. `sharp` comes with Astro's
 image pipeline. The Lighthouse builder uses it when available and falls back to copying
@@ -172,7 +179,7 @@ Two Windows details are baked into the script because both crashed it once: libv
 path open, so images are read into a buffer and written through a temp file instead of being
 rewritten in place, and sharp is given no backslash paths.
 
-## Checking the six demos
+## Checking the seven demos
 
 ```bash
 npm run smoke
