@@ -1,0 +1,610 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Editor"
+  description="Private content editor."
+  noindex
+>
+  <section class="page-head shell">
+    <p class="kicker">Private <span class="sep">/</span> Editor</p>
+    <h1 class="page-title">Editor</h1>
+    <p class="page-intro">
+      Change the copy and the pictures without touching code. Saves go straight to the
+      live site — the page rebuilds around them on the next request.
+    </p>
+  </section>
+
+  <div class="shell editor" data-editor>
+    <form class="login" data-login hidden>
+      <label class="login-field">
+        <span class="mono">Password</span>
+        <input type="password" name="password" autocomplete="current-password" required />
+      </label>
+      <div class="login-foot">
+        <button class="live-link" type="submit">Sign in</button>
+        <p class="mono login-status" data-login-status role="status" aria-live="polite"></p>
+      </div>
+    </form>
+
+    <div data-editor-body hidden>
+      <div class="editor-bar">
+        <p class="mono editor-status" data-editor-status role="status" aria-live="polite"></p>
+        <div class="editor-actions">
+          <button class="ghost" type="button" data-revert>Revert unsaved</button>
+          <button class="live-link" type="button" data-save>Save changes</button>
+          <button class="ghost" type="button" data-logout>Sign out</button>
+        </div>
+      </div>
+
+      <div class="pages" data-pages></div>
+
+      <p class="editor-foot mono">
+        Saved edits live in this site's database and survive deploys. “Reset” clears one
+        field and restores the text or picture from the last build.
+      </p>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  type TextValue = string;
+  type ImageValue = { src: string; alt: string };
+  type FieldValue = TextValue | ImageValue;
+
+  interface RegistryItem {
+    key: string;
+    kind: 'text' | 'image';
+    default: string;
+    alt?: string;
+  }
+
+  interface RegistryPage {
+    path: string;
+    label: string;
+    items: RegistryItem[];
+  }
+
+  const MAX_EDGE = 1600;
+  const JPEG_QUALITY = 0.82;
+
+  async function request(path: string, options: RequestInit = {}) {
+    const response = await fetch(path, {
+      credentials: 'same-origin',
+      ...options,
+      headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...options.headers },
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload.error || `Request failed (${response.status})`);
+    return payload;
+  }
+
+  async function shrink(file: File): Promise<string> {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('This browser cannot resize images.');
+    // JPEG has no alpha, so fill first rather than turning transparency black.
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, width, height);
+    context.drawImage(bitmap, 0, 0, width, height);
+    if ('close' in bitmap) bitmap.close();
+
+    return canvas.toDataURL('image/jpeg', JPEG_QUALITY);
+  }
+
+  function setupEditor() {
+    const root = document.querySelector<HTMLElement>('[data-editor]');
+    if (!root || root.dataset.bound === 'true') return;
+    root.dataset.bound = 'true';
+
+    const login = root.querySelector<HTMLFormElement>('[data-login]')!;
+    const loginStatus = root.querySelector<HTMLElement>('[data-login-status]')!;
+    const body = root.querySelector<HTMLElement>('[data-editor-body]')!;
+    const pagesHost = root.querySelector<HTMLElement>('[data-pages]')!;
+    const status = root.querySelector<HTMLElement>('[data-editor-status]')!;
+    const saveButton = root.querySelector<HTMLButtonElement>('[data-save]')!;
+    const revertButton = root.querySelector<HTMLButtonElement>('[data-revert]')!;
+    const logoutButton = root.querySelector<HTMLButtonElement>('[data-logout]')!;
+
+    let pages: RegistryPage[] = [];
+    let saved = new Map<string, FieldValue>();
+    let draft = new Map<string, FieldValue>();
+    let defaults = new Map<string, RegistryItem>();
+
+    const say = (message: string, tone: 'ok' | 'error' | 'idle' = 'idle') => {
+      status.textContent = message;
+      status.dataset.tone = tone;
+    };
+
+    const refreshStatus = () => {
+      if (!draft.size) {
+        say('All changes saved.', 'ok');
+        return;
+      }
+      say(`${draft.size} unsaved ${draft.size === 1 ? 'change' : 'changes'}.`);
+    };
+
+    const valueFor = (item: RegistryItem): FieldValue => {
+      if (draft.has(item.key)) return draft.get(item.key)!;
+      if (saved.has(item.key)) return saved.get(item.key)!;
+      return item.kind === 'image'
+        ? { src: item.default, alt: item.alt ?? '' }
+        : item.default;
+    };
+
+    const markDirty = (item: RegistryItem, value: FieldValue) => {
+      const original = item.kind === 'image'
+        ? (saved.get(item.key) ?? { src: item.default, alt: item.alt ?? '' })
+        : (saved.get(item.key) ?? item.default);
+
+      if (item.kind === 'image') {
+        const next = value as ImageValue;
+        const before = original as ImageValue;
+        if (next.src === before.src && next.alt === before.alt) draft.delete(item.key);
+        else draft.set(item.key, next);
+      } else {
+        if (value === original) draft.delete(item.key);
+        else draft.set(item.key, value);
+      }
+      refreshStatus();
+    };
+
+    const renderField = (page: RegistryPage, item: RegistryItem) => {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'field';
+
+      const label = document.createElement('p');
+      label.className = 'field-key mono';
+      label.textContent = item.key;
+      wrapper.append(label);
+
+      if (item.kind === 'image') {
+        const row = document.createElement('div');
+        row.className = 'media-row';
+
+        const preview = document.createElement('img');
+        preview.className = 'media-preview';
+        preview.alt = '';
+        row.append(preview);
+
+        const controls = document.createElement('div');
+        controls.className = 'media-controls';
+
+        const altLabel = document.createElement('label');
+        altLabel.className = 'field-inline';
+        const altText = document.createElement('span');
+        altText.className = 'mono';
+        altText.textContent = 'Description';
+        const altInput = document.createElement('input');
+        altInput.type = 'text';
+        altInput.value = (valueFor(item) as ImageValue).alt;
+        altInput.maxLength = 400;
+        altLabel.append(altText, altInput);
+
+        const fileLabel = document.createElement('label');
+        fileLabel.className = 'field-inline';
+        const fileText = document.createElement('span');
+        fileText.className = 'mono';
+        fileText.textContent = 'Replace picture';
+        const fileInput = document.createElement('input');
+        fileInput.type = 'file';
+        fileInput.accept = 'image/jpeg,image/png,image/webp,image/avif';
+        fileLabel.append(fileText, fileInput);
+
+        const reset = document.createElement('button');
+        reset.type = 'button';
+        reset.className = 'ghost small';
+        reset.textContent = 'Reset to built-in';
+        reset.addEventListener('click', () => {
+          fileInput.value = '';
+          altInput.value = item.alt ?? '';
+          markDirty(item, { src: item.default, alt: item.alt ?? '' });
+          const current = valueFor(item) as ImageValue;
+          preview.src = current.src;
+        });
+
+        const paint = () => {
+          const current = valueFor(item) as ImageValue;
+          preview.src = current.src;
+          preview.alt = current.alt;
+        };
+        paint();
+
+        altInput.addEventListener('input', () => {
+          markDirty(item, { src: (valueFor(item) as ImageValue).src, alt: altInput.value });
+          paint();
+        });
+
+        fileInput.addEventListener('change', async () => {
+          const file = fileInput.files?.[0];
+          if (!file) return;
+          say('Uploading picture…');
+          try {
+            const dataUrl = await shrink(file);
+            const result = await request('/api/admin/media', {
+              method: 'POST',
+              body: JSON.stringify({ key: item.key, dataUrl }),
+            });
+            markDirty(item, { src: result.src as string, alt: altInput.value || item.alt || '' });
+            paint();
+            say('Picture ready — press Save changes.', 'ok');
+          } catch (error) {
+            say(error instanceof Error ? error.message : 'The picture could not be uploaded.', 'error');
+            fileInput.value = '';
+          }
+        });
+
+        controls.append(altLabel, fileLabel, reset);
+        row.append(controls);
+        wrapper.append(row);
+        return wrapper;
+      }
+
+      const textarea = document.createElement('textarea');
+      const value = valueFor(item) as string;
+      textarea.value = value;
+      textarea.rows = Math.min(12, Math.max(2, Math.ceil(value.length / 72) + 1));
+      textarea.spellcheck = true;
+      textarea.addEventListener('input', () => markDirty(item, textarea.value));
+
+      const reset = document.createElement('button');
+      reset.type = 'button';
+      reset.className = 'ghost small';
+      reset.textContent = 'Reset to built-in';
+      reset.addEventListener('click', () => {
+        textarea.value = item.default;
+        markDirty(item, '');
+      });
+
+      wrapper.append(textarea, reset);
+      return wrapper;
+    };
+
+    const render = () => {
+      pagesHost.replaceChildren();
+      for (const page of pages) {
+        const section = document.createElement('section');
+        section.className = 'panel';
+
+        const heading = document.createElement('div');
+        heading.className = 'panel-head';
+        const title = document.createElement('h2');
+        title.className = 'panel-title';
+        title.textContent = page.label;
+        const link = document.createElement('a');
+        link.className = 'mono panel-path';
+        link.href = page.path;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.textContent = page.path;
+        heading.append(title, link);
+
+        section.append(heading);
+        for (const item of page.items) section.append(renderField(page, item));
+        pagesHost.append(section);
+      }
+
+      if (!pages.length) {
+        const empty = document.createElement('p');
+        empty.className = 'mono';
+        empty.textContent = 'No editable fields were found. Run a build, then reload.';
+        pagesHost.append(empty);
+      }
+    };
+
+    const loadContent = async () => {
+      const data = await request('/api/admin/content');
+      pages = data.registry?.pages ?? [];
+      defaults = new Map();
+      for (const page of pages) for (const item of page.items) defaults.set(item.key, item);
+
+      saved = new Map();
+      for (const [key, entry] of Object.entries<any>(data.values ?? {})) {
+        if (entry.kind === 'image') {
+          try {
+            saved.set(key, JSON.parse(entry.value));
+          } catch {
+            /* a malformed row is ignored rather than breaking the editor */
+          }
+        } else {
+          saved.set(key, entry.value);
+        }
+      }
+
+      draft = new Map();
+      render();
+      refreshStatus();
+    };
+
+    const showEditor = async () => {
+      login.hidden = true;
+      body.hidden = false;
+      try {
+        await loadContent();
+      } catch (error) {
+        say(error instanceof Error ? error.message : 'The editor could not load.', 'error');
+      }
+    };
+
+    const showLogin = (message = '') => {
+      body.hidden = true;
+      login.hidden = false;
+      loginStatus.textContent = message;
+      loginStatus.dataset.tone = message ? 'error' : 'idle';
+    };
+
+    login.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const field = login.querySelector<HTMLInputElement>('input[name="password"]')!;
+      loginStatus.textContent = 'Checking…';
+      try {
+        await request('/api/admin/session', {
+          method: 'POST',
+          body: JSON.stringify({ password: field.value }),
+        });
+        field.value = '';
+        await showEditor();
+      } catch (error) {
+        loginStatus.textContent = error instanceof Error ? error.message : 'Sign in failed.';
+      }
+    });
+
+    saveButton.addEventListener('click', async () => {
+      if (!draft.size) {
+        say('Nothing to save yet.', 'ok');
+        return;
+      }
+
+      const updates: Array<{ key: string; value: FieldValue }> = [];
+      const removals: string[] = [];
+      for (const [key, value] of draft) {
+        const item = defaults.get(key);
+        if (!item) continue;
+        if (item.kind === 'image') updates.push({ key, value });
+        else if (String(value).trim()) updates.push({ key, value });
+        else removals.push(key);
+      }
+
+      saveButton.disabled = true;
+      say('Saving…');
+      try {
+        const result = await request('/api/admin/content', {
+          method: 'PUT',
+          body: JSON.stringify({ updates, removals }),
+        });
+        await loadContent();
+        say(`Saved ${result.saved ?? 0} ${result.saved === 1 ? 'field' : 'fields'}. Live now.`, 'ok');
+      } catch (error) {
+        say(error instanceof Error ? error.message : 'The changes could not be saved.', 'error');
+      } finally {
+        saveButton.disabled = false;
+      }
+    });
+
+    revertButton.addEventListener('click', () => {
+      draft = new Map();
+      render();
+      refreshStatus();
+    });
+
+    logoutButton.addEventListener('click', async () => {
+      await request('/api/admin/session', { method: 'DELETE' }).catch(() => null);
+      draft = new Map();
+      showLogin('Signed out.');
+    });
+
+    window.addEventListener('beforeunload', (event) => {
+      if (!draft.size) return;
+      event.preventDefault();
+      event.returnValue = '';
+    });
+
+    request('/api/admin/session')
+      .then((session) => {
+        if (!session.configured) {
+          showLogin('The editor is not configured yet. Set the ADMIN_PASSWORD secret, then reload.');
+          return;
+        }
+        if (session.authenticated) return showEditor();
+        showLogin();
+      })
+      .catch(() => showLogin('The editor could not reach the server.'));
+  }
+
+  document.addEventListener('astro:page-load', setupEditor);
+</script>
+
+<style>
+  .editor {
+    padding-block: 8px 96px;
+  }
+
+  .login {
+    max-width: 420px;
+    border: 1px solid var(--rule);
+    padding: 24px;
+    background: var(--paper-2);
+  }
+
+  .login-field,
+  .field-inline {
+    display: grid;
+    gap: 8px;
+  }
+
+  .login-field .mono,
+  .field-inline .mono {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .login input,
+  .field textarea,
+  .field input[type='text'] {
+    width: 100%;
+    font: inherit;
+    font-size: 15px;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    padding: 10px 12px;
+  }
+
+  .field textarea {
+    resize: vertical;
+    min-height: 64px;
+    line-height: 1.5;
+  }
+
+  .login-foot {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 16px;
+  }
+
+  .login-status,
+  .editor-status {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .login-status[data-tone='error'],
+  .editor-status[data-tone='error'] {
+    color: var(--accent);
+  }
+
+  .login-status[data-tone='ok'],
+  .editor-status[data-tone='ok'] {
+    color: var(--ink);
+  }
+
+  .editor-bar {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 0;
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .editor-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .ghost {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    border-bottom: 1px solid currentColor;
+    padding-bottom: 2px;
+  }
+
+  .ghost:hover {
+    color: var(--ink);
+  }
+
+  .ghost.small {
+    font-size: 11px;
+    justify-self: start;
+  }
+
+  .pages {
+    display: grid;
+    gap: 40px;
+    margin-top: 32px;
+  }
+
+  .panel {
+    display: grid;
+    gap: 18px;
+    border: 1px solid var(--rule);
+    padding: 24px;
+  }
+
+  .panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 12px;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 12px;
+  }
+
+  .panel-title {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 400;
+  }
+
+  .panel-path {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .field {
+    display: grid;
+    gap: 8px;
+  }
+
+  .field-key {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+
+  .media-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    align-items: flex-start;
+  }
+
+  .media-preview {
+    width: 240px;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    border: 1px solid var(--rule);
+    background: var(--paper-2);
+  }
+
+  .media-controls {
+    display: grid;
+    gap: 14px;
+    flex: 1;
+    min-width: 220px;
+  }
+
+  .field-inline input[type='file'] {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .editor-foot {
+    margin-top: 40px;
+    font-size: 12px;
+    color: var(--muted);
+    max-width: 60ch;
+    line-height: 1.6;
+  }
+</style>

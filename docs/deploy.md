@@ -166,6 +166,49 @@ deployment is currently unpublished; it is not needed while the Worker is the
 live host. The manifest has no D1 binding, so the contact endpoint returns 503
 there while the static pages keep rendering.
 
+## Editing the site
+
+The site is prerendered, so copy changes normally need a rebuild and a deploy.
+The editor at `/admin` removes that step: it writes overrides to D1, and the
+Worker swaps them into the HTML on its way out.
+
+- Fields are declared in the markup with `data-edit="key"`. The build collects
+them into `dist/_edit-keys.json` (`scripts/edit-registry.mjs`), and that file is
+what fills the editor. Add the attribute to a leaf element — one whose content
+is text only — and the field appears on the next build. Elements containing
+child tags are ignored on purpose, so nested markup is never mangled.
+- Keys must be unique across the site; the build fails on a duplicate.
+- Pictures are replaced by upload. The browser resizes to a 1600 px long edge
+and re-encodes as JPEG before sending; the bytes are stored in D1 and served
+from `/media/<key>?v=<hash>`. No bucket, token or second service is involved.
+- Saved edits survive deploys. "Reset" on a field deletes its row and restores
+the text or picture from the build.
+- With no rows in `edits` the Worker passes the asset through untouched, which
+is why an empty editor costs nothing.
+
+One-time setup, after the first deploy that includes `db/admin.sql`:
+
+```bash
+npm run admin:schema                    # creates edits, images, admin_attempts
+wrangler secret put ADMIN_PASSWORD      # the sign-in password
+wrangler secret put ADMIN_SESSION_SECRET  # optional; cookie signing key
+```
+
+`ADMIN_SESSION_SECRET` is optional but recommended: without it the cookie is
+signed with the password itself, so changing the password still ends every
+session. Sessions last twelve hours and are `HttpOnly`, `SameSite=Strict`, and
+`Secure` on https. Eight failed attempts per IP in fifteen minutes are refused.
+For local work:
+
+```bash
+npm run admin:schema:local
+npx wrangler dev --var ADMIN_PASSWORD:local-test
+# then open http://127.0.0.1:8787/admin/
+```
+
+The editor page is `noindex` and out of the sitemap, but it is still a public
+URL: the login form is the only thing behind it that anyone can reach.
+
 ## Headers and analytics
 
 `public/_headers` sets `nosniff`, a strict referrer policy, `SAMEORIGIN` framing

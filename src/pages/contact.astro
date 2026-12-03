@@ -9,15 +9,15 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   <section class="page-head shell">
     <p class="kicker">Contact</p>
     <h1 class="page-title">Contact</h1>
-    <p class="page-intro">
+    <p class="page-intro" data-edit="contact.intro">
       The best way to reach me is the form below. I reply within two working days,
       including the ones that turn into a no.
     </p>
 
     <section class="contact-form-wrap" aria-labelledby="message-heading">
       <p class="kicker">Send a message</p>
-      <h2 class="contact-form-title" id="message-heading">Tell me what you have in mind.</h2>
-      <p class="contact-form-intro">
+      <h2 class="contact-form-title" id="message-heading" data-edit="contact.form.title">Tell me what you have in mind.</h2>
+      <p class="contact-form-intro" data-edit="contact.form.intro">
         A sentence or two is enough. Tell me what you're making, what's stuck, and
         roughly when you need it.
       </p>
@@ -79,7 +79,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           <p class="contact-form-status mono" data-contact-status role="status" aria-live="polite"></p>
         </div>
 
-        <p class="contact-form-note" id="contact-privacy">
+        <p class="contact-form-note" id="contact-privacy" data-edit="contact.form.privacy">
           Your note is stored privately in my database and used only to reply. I get a
           short alert that a message arrived; your name, email, note and a salted hash
           of your IP address for spam limits stay in the database. I don't sell or share
@@ -90,7 +90,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
     <section class="contact-elsewhere" aria-labelledby="elsewhere-heading">
       <h2 class="kicker" id="elsewhere-heading">Elsewhere</h2>
-      <p class="contact-elsewhere-intro">
+      <p class="contact-elsewhere-intro" data-edit="contact.elsewhere.intro">
         Prefer LinkedIn? You can also find me there, or on GitHub.
       </p>
 

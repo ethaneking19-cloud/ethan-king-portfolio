@@ -9,7 +9,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   <section class="page-head shell">
     <p class="kicker">About</p>
     <h1 class="page-title">About</h1>
-    <p class="page-intro">
+    <p class="page-intro" data-edit="about.intro">
       I'm a designer who writes code, which mostly means I care about what happens
       after the mockup.
     </p>
@@ -19,17 +19,17 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     <section class="split">
       <p class="kicker">Approach</p>
       <div class="split-body">
-        <p>
+        <p data-edit="about.approach.one">
           Most of my work starts with a document, not a canvas: what does this thing
           have to do, for whom, and what is currently stopping them. An hour spent
           naming the problem saves a week of exploring the wrong one.
         </p>
-        <p>
+        <p data-edit="about.approach.two">
           Once the structure is right, the visual work tends to be small — a type
           scale, one accent colour, and a set of rules that hold when the content gets
           ugly. Interfaces get judged on their worst screen, not their best one.
         </p>
-        <p>
+        <p data-edit="about.approach.three">
           I build what I design, so handoff is a conversation rather than a document.
           It also means I can tell you early when an idea will be expensive, and it
           means the thing I hand over is the thing that ships.
@@ -70,7 +70,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     <section class="split">
       <p class="kicker">Currently</p>
       <div class="split-body">
-        <p>
+        <p data-edit="about.currently">
           Lighthouse Ministry Hub started as my senior project and is now a working
           tool for the kind of organisation it was designed around. I'm looking for
           more of that: software for small teams that will actually use it every week.

@@ -30,10 +30,12 @@ export default {
 
     if (url.pathname === '/api/health') return handleHealth(request, env);
     if (url.pathname === '/api/contact') return handleContact(request, env, ctx);
+    if (url.pathname.startsWith('/media/')) return handleMedia(request, env, url);
+    if (url.pathname.startsWith('/api/admin/')) return handleAdmin(request, env, url);
     if (url.pathname.startsWith('/api/')) return json({ error: 'Not found' }, 404);
 
     const response = await env.ASSETS.fetch(request);
-    if (response.status !== 404) return response;
+    if (response.status !== 404) return applyEdits(response, env, url);
 
     // `/404` is the canonical 404 asset. Its _headers rule carries the CSP;
     // requesting `/404.html` would redirect and lose the policy.
@@ -242,4 +244,493 @@ function redirect(url, key, value) {
 async function sha256(value) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/* ===========================================================================
+ * Editable copy
+ *
+ * The site is prerendered, so an edit cannot rebuild HTML. Instead every
+ * editable node carries `data-edit="key"`, and the build writes the list of
+ * those keys to dist/_edit-keys.json. Overrides live in D1 and the Worker
+ * swaps them into the HTML as the page leaves; with no overrides saved the
+ * response is passed through untouched.
+ *
+ * Editable elements are leaves: the rewrite only matches elements whose
+ * content has no child tag, so nested markup is never mangled.
+ * ========================================================================= */
+
+const SESSION_COOKIE = 'portfolio_admin';
+const SESSION_SECONDS = 12 * 60 * 60;
+const MAX_TEXT = 8000;
+const MAX_MEDIA_BYTES = 700_000;
+const MAX_LOGIN_ATTEMPTS = 8;
+const EDIT_CACHE_MS = 30_000;
+const ATTRIBUTES = `(?:[^>"']|"[^"]*"|'[^']*')*`;
+const TEXT_EDIT = new RegExp(`<([a-z][a-z0-9-]*)(${ATTRIBUTES}?)\\sdata-edit="([^"]+)"(${ATTRIBUTES})>([^<]*)<\\/\\1>`, 'gi');
+const REGISTRY_PATH = '/_edit-keys.json';
+
+let editsCache = { at: 0, map: new Map() };
+let registryCache = null;
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function readAttribute(tag, name) {
+  const match = tag.match(new RegExp(`\\s${name}="([^"]*)"`, 'i'));
+  return match ? match[1] : null;
+}
+
+/** Constant-time comparison so a wrong password leaks nothing by timing. */
+function timingSafeEqual(a, b) {
+  const left = new TextEncoder().encode(a);
+  const right = new TextEncoder().encode(b);
+  let difference = left.length ^ right.length;
+  const length = Math.max(left.length, right.length);
+  for (let index = 0; index < length; index += 1) {
+    difference |= (left[index] ?? 0) ^ (right[index] ?? 0);
+  }
+  return difference === 0;
+}
+
+async function loadRegistry(env, requestUrl) {
+  if (registryCache) return registryCache;
+  const empty = { pages: [], paths: new Set() };
+  try {
+    const response = await env.ASSETS.fetch(new URL(REGISTRY_PATH, requestUrl));
+    if (!response.ok) return empty;
+    const data = await response.json();
+    const pages = Array.isArray(data?.pages) ? data.pages : [];
+    registryCache = { pages, paths: new Set(pages.map((page) => page.path)) };
+  } catch (cause) {
+    console.error('edit registry unavailable', cause);
+    return empty;
+  }
+  return registryCache;
+}
+
+async function loadEdits(env) {
+  const now = Date.now();
+  if (now - editsCache.at < EDIT_CACHE_MS) return editsCache.map;
+  const map = new Map();
+  try {
+    const { results } = await env.DB.prepare('SELECT key, kind, value FROM edits').all();
+    for (const row of results || []) map.set(row.key, { kind: row.kind, value: row.value });
+  } catch (cause) {
+    // A missing table must not take the site down; it only means no overrides.
+    console.error('edits load failed', cause);
+  }
+  editsCache = { at: now, map };
+  return map;
+}
+
+function rewriteHtml(html, map) {
+  let out = html.replace(TEXT_EDIT, (match, tag, before, key, after) => {
+    const row = map.get(key);
+    if (!row || row.kind !== 'text') return match;
+    return `<${tag}${before} data-edit="${key}"${after}>${escapeHtml(row.value)}</${tag}>`;
+  });
+
+  out = out.replace(/<img\b[^>]*>/gi, (tag) => {
+    const key = readAttribute(tag, 'data-edit');
+    if (!key) return tag;
+    const row = map.get(key);
+    if (!row || row.kind !== 'image') return tag;
+
+    let data;
+    try {
+      data = JSON.parse(row.value);
+    } catch {
+      return tag;
+    }
+    if (!data || typeof data.src !== 'string' || !data.src) return tag;
+
+    // A replaced picture has no responsive renditions and may not share the
+    // original's aspect ratio, so drop the attributes that describe the old one.
+    let next = tag
+      .replace(/\ssrcset="[^"]*"/i, '')
+      .replace(/\ssizes="[^"]*"/i, '')
+      .replace(/\swidth="[^"]*"/i, '')
+      .replace(/\sheight="[^"]*"/i, '')
+      .replace(/\ssrc="[^"]*"/i, ` src="${escapeHtml(data.src)}"`);
+
+    if (typeof data.alt === 'string') {
+      next = readAttribute(next, 'alt') === null
+        ? next.replace(/>$/, ` alt="${escapeHtml(data.alt)}">`)
+        : next.replace(/\salt="[^"]*"/i, ` alt="${escapeHtml(data.alt)}"`);
+    }
+    return next;
+  });
+
+  return out;
+}
+
+async function applyEdits(response, env, url) {
+  if (!env.DB || response.status !== 200) return response;
+  const type = response.headers.get('content-type') || '';
+  if (!type.includes('text/html')) return response;
+  // A compressed body cannot be rewritten as text without decoding it first.
+  const encoding = (response.headers.get('content-encoding') || 'identity').toLowerCase();
+  if (encoding !== 'identity') return response;
+
+  const registry = await loadRegistry(env, url.href);
+  if (!registry.paths.has(url.pathname)) return response;
+
+  const map = await loadEdits(env);
+  if (!map.size) return response;
+
+  const html = await response.text();
+  const headers = new Headers(response.headers);
+  // The asset's validators describe the authored file, not the rewritten body.
+  headers.delete('etag');
+  headers.delete('content-length');
+  headers.set('Content-Type', 'text/html; charset=utf-8');
+  return new Response(rewriteHtml(html, map), { status: 200, headers });
+}
+
+/* ------------------------------ /media/* -------------------------------- */
+
+function base64ToBytes(value) {
+  const binary = atob(value);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  return bytes;
+}
+
+async function handleMedia(request, env, url) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return json({ error: 'Method not allowed' }, 405, { Allow: 'GET, HEAD' });
+  }
+
+  const key = decodeURIComponent(url.pathname.slice('/media/'.length));
+  if (!key || !/^[a-z0-9][a-z0-9._-]*$/i.test(key) || !env.DB) return new Response('Not found', { status: 404 });
+
+  let row = null;
+  try {
+    row = await env.DB.prepare('SELECT mime, b64 FROM images WHERE key = ?').bind(key).first();
+  } catch {
+    return new Response('Not found', { status: 404 });
+  }
+  if (!row) return new Response('Not found', { status: 404 });
+
+  return new Response(request.method === 'HEAD' ? null : base64ToBytes(row.b64), {
+    headers: {
+      'Content-Type': row.mime,
+      // The editor links the file with a ?v= of its own hash, so this is safe.
+      'Cache-Control': 'public, max-age=31536000, immutable',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+}
+
+/* ------------------------------ /api/admin/* ----------------------------- */
+
+function isConfigured(env) {
+  return Boolean(env.ADMIN_PASSWORD);
+}
+
+function crossSite(request, url) {
+  const origin = request.headers.get('Origin');
+  if (origin && origin !== url.origin) return true;
+  const site = request.headers.get('Sec-Fetch-Site');
+  return Boolean(site && site !== 'same-origin' && site !== 'none');
+}
+
+async function readJson(request, limit) {
+  const type = (request.headers.get('Content-Type') || '').split(';', 1)[0].trim().toLowerCase();
+  if (type !== 'application/json') return { ok: false, status: 415, error: 'Send JSON.' };
+
+  const declared = request.headers.get('Content-Length');
+  if (declared === null) return { ok: false, status: 411, error: 'A content length is required.' };
+  const length = Number(declared);
+  if (!Number.isInteger(length) || length < 0) {
+    return { ok: false, status: 400, error: 'That request could not be read.' };
+  }
+  if (length > limit) return { ok: false, status: 413, error: 'That is too large.' };
+
+  try {
+    const data = JSON.parse(await request.text());
+    if (!data || typeof data !== 'object') throw new Error('not an object');
+    return { ok: true, data };
+  } catch {
+    return { ok: false, status: 400, error: 'That request could not be read.' };
+  }
+}
+
+async function sessionSigner(env) {
+  const secret = env.ADMIN_SESSION_SECRET || env.ADMIN_PASSWORD || '';
+  return crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+}
+
+async function createSession(env, expires) {
+  const signer = await sessionSigner(env);
+  const signature = new Uint8Array(
+    await crypto.subtle.sign('HMAC', signer, new TextEncoder().encode(`v1.${expires}`)),
+  );
+  return `v1.${expires}.${[...signature].map((byte) => byte.toString(16).padStart(2, '0')).join('')}`;
+}
+
+async function readSession(request, env) {
+  if (!isConfigured(env)) return null;
+  const header = request.headers.get('Cookie') || '';
+  const match = header.match(new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([^;]+)`));
+  if (!match) return null;
+
+  const [version, expires] = match[1].split('.');
+  if (version !== 'v1' || !/^\d+$/.test(expires || '')) return null;
+  if (Number(expires) * 1000 <= Date.now()) return null;
+
+  const expected = await createSession(env, expires);
+  return timingSafeEqual(match[1], expected) ? Number(expires) : null;
+}
+
+function sessionCookie(value, url, maxAge) {
+  const secure = url.protocol === 'https:' ? '; Secure' : '';
+  return `${SESSION_COOKIE}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secure}`;
+}
+
+function missingTables() {
+  return json(
+    { error: 'The editor tables are missing. Run `npm run admin:schema` once, then reload.' },
+    503,
+  );
+}
+
+async function handleAdmin(request, env, url) {
+  const { pathname } = url;
+
+  if (pathname === '/api/admin/session') {
+    if (request.method === 'GET') {
+      return json({
+        configured: isConfigured(env),
+        authenticated: Boolean(await readSession(request, env)),
+      });
+    }
+    if (request.method === 'POST') return signIn(request, env, url);
+    if (request.method === 'DELETE') {
+      return json({ ok: true }, 200, { 'Set-Cookie': sessionCookie('', url, 0) });
+    }
+    return json({ error: 'Method not allowed' }, 405, { Allow: 'GET, POST, DELETE' });
+  }
+
+  if (!(await readSession(request, env))) {
+    return json({ error: 'Sign in to use the editor.' }, 401);
+  }
+
+  if (pathname === '/api/admin/content') {
+    if (request.method === 'GET') return readContent(request, env);
+    if (request.method === 'PUT') {
+      if (crossSite(request, url)) return json({ error: 'Forbidden' }, 403);
+      return saveContent(request, env);
+    }
+    return json({ error: 'Method not allowed' }, 405, { Allow: 'GET, PUT' });
+  }
+
+  if (pathname === '/api/admin/media') {
+    if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405, { Allow: 'POST' });
+    if (crossSite(request, url)) return json({ error: 'Forbidden' }, 403);
+    return uploadMedia(request, env);
+  }
+
+  return json({ error: 'Not found' }, 404);
+}
+
+async function signIn(request, env, url) {
+  if (!isConfigured(env)) {
+    return json(
+      { error: 'The editor is not configured. Set the ADMIN_PASSWORD secret, then reload.' },
+      503,
+    );
+  }
+
+  const body = await readJson(request, 4000);
+  if (!body.ok) return json({ error: body.error }, body.status);
+
+  const password = typeof body.data.password === 'string' ? body.data.password : '';
+  if (!password) return json({ error: 'Enter your password.' }, 400);
+
+  const ipHash = await sha256(
+    `${request.headers.get('CF-Connecting-IP') || 'unknown'}:${env.CONTACT_SALT || ''}`,
+  );
+
+  let attempts = 0;
+  try {
+    const recent = await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM admin_attempts WHERE ip_hash = ? AND created_at > datetime('now', '-15 minutes')",
+    )
+      .bind(ipHash)
+      .first();
+    attempts = recent?.n ?? 0;
+  } catch (cause) {
+    console.error('admin attempts unavailable', cause);
+    return missingTables();
+  }
+
+  if (attempts >= MAX_LOGIN_ATTEMPTS) {
+    return json({ error: 'Too many attempts. Try again in fifteen minutes.' }, 429);
+  }
+
+  const matches = timingSafeEqual(await sha256(password), await sha256(env.ADMIN_PASSWORD));
+  if (!matches) {
+    try {
+      await env.DB.prepare('INSERT INTO admin_attempts (ip_hash) VALUES (?)').bind(ipHash).run();
+    } catch (cause) {
+      console.error('admin attempt log failed', cause);
+    }
+    return json({ error: 'That password is not right.' }, 401);
+  }
+
+  try {
+    await env.DB.prepare('DELETE FROM admin_attempts WHERE ip_hash = ?').bind(ipHash).run();
+  } catch {
+    // A stale counter is harmless; the window expires on its own.
+  }
+
+  const expires = Math.floor(Date.now() / 1000) + SESSION_SECONDS;
+  return json(
+    { ok: true, expires },
+    200,
+    { 'Set-Cookie': sessionCookie(await createSession(env, expires), url, SESSION_SECONDS) },
+  );
+}
+
+async function readContent(request, env) {
+  if (!env.DB) return missingTables();
+  const registry = await loadRegistry(env, request.url);
+
+  let values = {};
+  try {
+    const { results } = await env.DB.prepare('SELECT key, kind, value, updated_at FROM edits').all();
+    for (const row of results || []) {
+      values[row.key] = { kind: row.kind, value: row.value, updatedAt: row.updated_at };
+    }
+  } catch (cause) {
+    console.error('edits read failed', cause);
+    return missingTables();
+  }
+
+  return json({ registry: { pages: registry.pages }, values });
+}
+
+function allowedImageSrc(src) {
+  return /^\/media\/[a-z0-9][a-z0-9._-]*(\?v=[a-z0-9]+)?$/i.test(src) || /^https:\/\/[^\s"'<>]+$/i.test(src);
+}
+
+async function saveContent(request, env) {
+  if (!env.DB) return missingTables();
+
+  const body = await readJson(request, 400_000);
+  if (!body.ok) return json({ error: body.error }, body.status);
+
+  const registry = await loadRegistry(env, request.url);
+  const known = new Map();
+  for (const page of registry.pages) for (const item of page.items) known.set(item.key, item);
+  if (!known.size) return json({ error: 'No editable fields were found. Run a build first.' }, 503);
+
+  const updates = Array.isArray(body.data.updates) ? body.data.updates : [];
+  const removals = Array.isArray(body.data.removals) ? body.data.removals : [];
+  if (updates.length + removals.length > 80) {
+    return json({ error: 'That is too many changes at once.' }, 413);
+  }
+
+  const statements = [];
+  for (const update of updates) {
+    const item = update && known.get(update.key);
+    if (!item) return json({ error: `Unknown field: ${update?.key ?? 'missing'}` }, 400);
+
+    if (item.kind === 'image') {
+      const value = update.value || {};
+      const src = typeof value.src === 'string' ? value.src.trim() : '';
+      const alt = typeof value.alt === 'string' ? value.alt.trim() : '';
+      if (!allowedImageSrc(src)) {
+        return json({ error: 'An image address must be an uploaded file or an https URL.' }, 400);
+      }
+      if (alt.length > 400) return json({ error: 'That description is too long.' }, 400);
+      statements.push(
+        env.DB.prepare(
+          "INSERT INTO edits (key, kind, value) VALUES (?, 'image', ?) ON CONFLICT(key) DO UPDATE SET kind = 'image', value = excluded.value, updated_at = datetime('now')",
+        ).bind(item.key, JSON.stringify({ src, alt })),
+      );
+      continue;
+    }
+
+    const value = typeof update.value === 'string' ? update.value.trim() : '';
+    if (!value) {
+      statements.push(env.DB.prepare('DELETE FROM edits WHERE key = ?').bind(item.key));
+      continue;
+    }
+    if (value.length > MAX_TEXT) return json({ error: 'That text is too long.' }, 400);
+    statements.push(
+      env.DB.prepare(
+        "INSERT INTO edits (key, kind, value) VALUES (?, 'text', ?) ON CONFLICT(key) DO UPDATE SET kind = 'text', value = excluded.value, updated_at = datetime('now')",
+      ).bind(item.key, value),
+    );
+  }
+
+  for (const key of removals) {
+    if (!known.has(key)) return json({ error: `Unknown field: ${key}` }, 400);
+    statements.push(env.DB.prepare('DELETE FROM edits WHERE key = ?').bind(key));
+  }
+
+  if (!statements.length) return json({ ok: true, saved: 0 });
+
+  try {
+    await env.DB.batch(statements);
+  } catch (cause) {
+    console.error('edits save failed', cause);
+    return json({ error: 'The changes could not be saved. Please try again.' }, 500);
+  }
+
+  // The next request reloads from D1 instead of serving the previous map.
+  editsCache = { at: 0, map: new Map() };
+  return json({ ok: true, saved: statements.length });
+}
+
+async function uploadMedia(request, env) {
+  if (!env.DB) return missingTables();
+
+  const body = await readJson(request, 1_500_000);
+  if (!body.ok) return json({ error: body.error }, body.status);
+
+  const key = typeof body.data.key === 'string' ? body.data.key : '';
+  const dataUrl = typeof body.data.dataUrl === 'string' ? body.data.dataUrl : '';
+
+  const registry = await loadRegistry(env, request.url);
+  const known = new Map();
+  for (const page of registry.pages) for (const item of page.items) known.set(item.key, item);
+  const item = known.get(key);
+  if (!item || item.kind !== 'image') return json({ error: 'Unknown image field.' }, 400);
+
+  const match = dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+  if (!match) return json({ error: 'Use a JPEG, PNG or WebP image.' }, 415);
+
+  const [, mime, b64] = match;
+  const bytes = Math.floor((b64.length * 3) / 4);
+  if (bytes > MAX_MEDIA_BYTES) {
+    return json({ error: 'That image is still too large after resizing.' }, 413);
+  }
+
+  try {
+    await env.DB.prepare(
+      "INSERT INTO images (key, mime, b64, bytes) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET mime = excluded.mime, b64 = excluded.b64, bytes = excluded.bytes, updated_at = datetime('now')",
+    )
+      .bind(key, mime, b64, bytes)
+      .run();
+  } catch (cause) {
+    console.error('media insert failed', cause);
+    return missingTables();
+  }
+
+  const version = (await sha256(b64)).slice(0, 10);
+  return json({ ok: true, src: `/media/${key}?v=${version}` });
 }

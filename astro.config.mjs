@@ -9,8 +9,9 @@ export default defineConfig({
   compressHTML: true,
   integrations: [
     sitemap({
-      // The contact confirmation page is noindex; keep it out of the sitemap too.
-      filter: (page) => !page.endsWith('/contact/thanks/'),
+      // The contact confirmation page and the private editor are noindex;
+      // keep them out of the sitemap too.
+      filter: (page) => !page.endsWith('/contact/thanks/') && !page.endsWith('/admin/'),
     }),
   ],
   server: {
