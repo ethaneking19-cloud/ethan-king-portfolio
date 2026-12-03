@@ -18,12 +18,12 @@ gallery:
     caption: 'The same guide, now generated from one content file and the shared design system'
     wide: false
 links:
-  live: 'https://no-more-everyday-problems.ethanking.workers.dev/'
+  live: 'https://nomoreeverydayproblems.com/'
   repo: 'https://github.com/ethaneking19-cloud/no-more-everyday-problems'
 demo:
-  embed: 'https://no-more-everyday-problems-v2.ethanking.workers.dev/'
-  label: 'Rebuilt site'
-  note: 'The rework, running from the archived V2 build. Open a guide to see the generated page.'
+  embed: 'https://nomoreeverydayproblems.com/'
+  label: 'Live site'
+  note: 'The live site on its own domain, guides and affiliate links included. Open a guide to see a generated page.'
   height: 760
 ---
 
@@ -46,5 +46,7 @@ This semester I rebuilt it around the opposite idea: one content file, one gener
 ## The outcome
 
 The same eleven guides, with a system that can hold the twelfth. The rebuild touched 116 files (+8,636 / −5,623) and kept the voice and structure that made the first version readable. The difference is underneath: the site is now generated, not re-typed.
+
+It now runs on its own domain, [nomoreeverydayproblems.com](https://nomoreeverydayproblems.com/), with Amazon affiliate links on the product picks. It has also grown from eleven guides to seventeen — which is the argument for the rebuild: each new guide is a content-file edit, and `build.py` writes the page, its index card, the related links and the sitemap entry in the same pass.
 
 The original is still online: [No More Everyday Problems — V1](/work/no-more-everyday-problems/).

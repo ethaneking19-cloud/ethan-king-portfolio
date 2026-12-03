@@ -80,10 +80,13 @@ keep pointing at the `workers.dev` host.
 
 ## Second Worker — No More Everyday Problems
 
-**Live:** https://no-more-everyday-problems.ethanking.workers.dev
+**Live:** https://nomoreeverydayproblems.com
+**Archive:** https://no-more-everyday-problems.ethanking.workers.dev
 
 Same shape as the portfolio: a static site uploaded as Workers assets, worker name
-`no-more-everyday-problems`. The source is its own repo. Clone it, run the photo pass,
+`no-more-everyday-problems`. The domain is attached to this Worker as a custom domain, so
+the portfolio's V2 case study frames `nomoreeverydayproblems.com` — `public/_headers` must
+keep it in `frame-src` for that iframe to render. The source is its own repo. Clone it, run the photo pass,
 commit anything it changed, then stage **only tracked site files** before deploying:
 
 ```bash
@@ -126,11 +129,12 @@ and every referenced image is now 16:10 except the 32×32 favicon. The script sk
 anything already at 16:10, so re-running it is a no-op rather than a lossy second pass.
 
 The site's canonical, Open Graph, JSON-LD and sitemap URLs were also repaired: they
-either named `nomoreeverydayproblems.com`, which was never pointed at this Worker, or
-were missing or relative. Every page now declares the live
-`https://no-more-everyday-problems.ethanking.workers.dev` address at its final
-extensionless path, with absolute social images, and the sitemap lists those same
-URLs; `build.py` writes the same for future guides.
+either named `nomoreeverydayproblems.com`, which was not pointed at the Worker then, or
+were missing or relative. Every page now declares
+`https://nomoreeverydayproblems.com` at its final extensionless path, with absolute
+social images, and the sitemap lists those same URLs; `build.py` writes the same for
+future guides. `www` 301s to the apex, and `auto-trailing-slash` redirects both the
+`*.html` and the trailing-slash form to the extensionless URL, so old links keep working.
 
 GitHub Pages also builds the repo at
 `https://ethaneking19-cloud.github.io/no-more-everyday-problems/`. Those canonical tags
