@@ -234,7 +234,15 @@ PUBLIC_CF_BEACON_TOKEN=your-token npm run deploy
 
 `BaseLayout.astro` renders the beacon only when that variable is present, so an
 ordinary build makes no third-party request. The token is public by design — it
-identifies the site and grants nothing.
+identifies the site and grants nothing. `security-headers.mjs` prints whether the
+beacon shipped after each build, so a deploy that forgets the token says so in the
+log instead of quietly collecting nothing. The CSP already allowlists
+`static.cloudflareinsights.com` for scripts and `cloudflareinsights.com` for
+`connect-src`; both only take effect when the beacon is present.
+
+Social cards: the homepage and index pages share `public/og.jpg`, but each case
+study renders its own 1200×630 JPEG at build time from its cover (`getImage` with
+`fit: 'cover'`), so sharing one project on LinkedIn shows that project.
 
 ## Contact form
 

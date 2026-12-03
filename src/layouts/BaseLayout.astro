@@ -8,12 +8,17 @@ interface Props {
   title: string;
   description?: string;
   noindex?: boolean;
+  /** Absolute or root-relative social card. Case studies pass their own. */
+  image?: string;
+  imageAlt?: string;
 }
 
 const {
   title,
   description = 'Web applications for churches, ministries and small businesses — designed and built end to end.',
   noindex = false,
+  image,
+  imageAlt = 'Ethan King — portfolio of web applications for churches, ministries and small teams',
 } = Astro.props;
 
 const siteName = 'Ethan King';
@@ -23,7 +28,7 @@ const pageTitle = title === siteName ? siteName : `${title} — ${siteName}`;
 // while the dev server has no `site` configured.
 const origin = Astro.site ?? Astro.url;
 const canonical = new URL(Astro.url.pathname, origin).href;
-const socialImage = new URL('/og.jpg', origin).href;
+const socialImage = new URL(image ?? '/og.jpg', origin).href;
 
 // Cloudflare Web Analytics is free and cookieless. The beacon only ships when a
 // token is supplied at build time, so an unconfigured checkout stays clean.
@@ -45,9 +50,11 @@ const beaconToken = import.meta.env.PUBLIC_CF_BEACON_TOKEN;
     <link rel="canonical" href={canonical} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={socialImage} />
+    <meta property="og:image:alt" content={imageAlt} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={socialImage} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

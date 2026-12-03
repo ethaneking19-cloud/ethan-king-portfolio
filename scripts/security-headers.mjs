@@ -76,6 +76,13 @@ const hasBeacon = (await readFile(join(dist, 'index.html'), 'utf8')).includes(
   'static.cloudflareinsights.com',
 );
 
+// Say so out loud: a deploy without the token silently ships no analytics.
+console.log(
+  hasBeacon
+    ? 'analytics: Cloudflare Web Analytics beacon enabled'
+    : 'analytics: PUBLIC_CF_BEACON_TOKEN not set, no beacon shipped',
+);
+
 let headers = await readFile(headersPath, 'utf8');
 if (!headers.includes('__CSP_SCRIPT_HASHES__') || !headers.includes('__CSP_SCRIPT_SOURCES__')) {
   throw new Error('CSP placeholders missing from dist/_headers.');

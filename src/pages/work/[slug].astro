@@ -1,5 +1,5 @@
 ---
-import { Image } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import DemoFrame from '../../components/DemoFrame.astro';
@@ -18,12 +18,29 @@ const { Content } = await render(project);
 const data = project.data;
 const number = projectNumber(projects, project);
 
+// Each case study gets its own 1200x630 card cropped from its cover, so sharing
+// one project on LinkedIn shows that project instead of the homepage card.
+const social = await getImage({
+  src: data.cover,
+  width: 1200,
+  height: 630,
+  fit: 'cover',
+  format: 'jpg',
+  quality: 82,
+});
+const socialImage = new URL(social.src, Astro.site ?? Astro.url).href;
+
 const index = projects.findIndex((p) => p.id === project.id);
 const prev = projects.length > 1 ? projects[(index - 1 + projects.length) % projects.length] : null;
 const next = projects.length > 1 ? projects[(index + 1) % projects.length] : null;
 ---
 
-<BaseLayout title={data.title} description={data.summary}>
+<BaseLayout
+  title={data.title}
+  description={data.summary}
+  image={socialImage}
+  imageAlt={data.coverAlt}
+>
   <article
     class="story"
     data-prev={prev ? `/work/${prev.id}/` : undefined}
