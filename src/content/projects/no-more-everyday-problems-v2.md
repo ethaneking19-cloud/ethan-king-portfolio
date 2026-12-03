@@ -6,7 +6,7 @@ role: 'Design & Build'
 team: 'Solo'
 duration: 'Fall 2026 rework'
 tools: ['Python', 'HTML', 'CSS', 'Vanilla JavaScript']
-summary: 'A working Amazon affiliate site on its own domain: seventeen buying guides from one content file, with tracked links, disclosure and search metadata baked in.'
+summary: 'A working Amazon affiliate site on its own domain: 17+ buying guides from one content file, with tracked links, disclosure and search metadata baked in.'
 status: 'Live'
 featured: true
 order: 7
@@ -23,7 +23,7 @@ links:
 demo:
   embed: 'https://nomoreeverydayproblems.com/'
   label: 'Live site'
-  note: 'The live site on its own domain — seventeen guides with live Amazon affiliate links and product picks. Open a guide to see a generated page.'
+  note: 'The live site on its own domain — 17+ guides with live Amazon affiliate links and product picks. Open a guide to see a generated page.'
   height: 760
 ---
 
@@ -45,16 +45,16 @@ This semester I rebuilt it around the opposite idea: one content file, one gener
 
 ## Making it pay
 
-The rebuild mattered because the site is not a sample any more: it has to earn. Every product pick links out to Amazon under the site's Associates tag, and those tags are written by `build.py` rather than pasted into pages — a link cannot ship untracked, and changing the account is one value in the content file instead of a find-and-replace across seventeen guides. The disclosure line is generated the same way, and the privacy and terms pages cover the tracking those links imply.
+The rebuild mattered because the site is not a sample any more: it has to earn. Every product pick links out to Amazon under the site's Associates tag, and those tags are written by `build.py` rather than pasted into pages — a link cannot ship untracked, and changing the account is one value in the content file instead of a find-and-replace across the library. The disclosure line is generated the same way, and the privacy and terms pages cover the tracking those links imply.
 
 The editorial rules matter as much as the code. Each guide answers the problem first and recommends second, each pick says who it suits and why instead of being a bare button, and the comparison table is there so a reader can decide without opening five tabs. Affiliate income only follows if the recommendation is believed.
 
-The commercial requirements also reach outside the copy. Extensionless canonical URLs, a generated sitemap and `robots.txt`, and per-page `og:` cards are how a guide gets found and then clicked; static hosting on Cloudflare keeps the running cost of seventeen guides close to zero, which is what makes affiliate revenue a margin rather than a subsidy.
+The commercial requirements also reach outside the copy. Extensionless canonical URLs, a generated sitemap and `robots.txt`, and per-page `og:` cards are how a guide gets found and then clicked; static hosting on Cloudflare keeps the running cost of the whole library close to zero, which is what makes affiliate revenue a margin rather than a subsidy.
 
 ## The outcome
 
 The same eleven guides, with a system that can hold the twelfth. The rebuild touched 116 files (+8,636 / −5,623) and kept the voice and structure that made the first version readable. The difference is underneath: the site is now generated, not re-typed.
 
-It now runs on its own domain, [nomoreeverydayproblems.com](https://nomoreeverydayproblems.com/), as a live Amazon affiliate site rather than a portfolio artifact, and it has grown from eleven guides to seventeen. That growth is the argument for the rebuild: each new guide is a content-file edit, and `build.py` writes the page, its index card, the related links, the tracked affiliate links, the canonical and the sitemap entry in the same pass.
+It now runs on its own domain, [nomoreeverydayproblems.com](https://nomoreeverydayproblems.com/), as a live Amazon affiliate site rather than a portfolio artifact, and it has grown from eleven guides to 17+. That growth is the argument for the rebuild: each new guide is a content-file edit, and `build.py` writes the page, its index card, the related links, the tracked affiliate links, the canonical and the sitemap entry in the same pass.
 
 The original is still online: [No More Everyday Problems — V1](/work/no-more-everyday-problems/).
