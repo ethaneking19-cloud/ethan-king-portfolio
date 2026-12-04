@@ -14,7 +14,7 @@ cover: './images/nmep-v2-cover.png'
 coverAlt: 'The V2 No More Everyday Problems homepage: a large sans-serif headline, a product card and a clean white layout'
 gallery:
   - src: './images/nmep-v2-guide.png'
-    alt: 'The V2 guide page headed “No More Lost Keys: 5 Smart Fixes That Actually Work”'
+    alt: 'The V2 guide page headed “How to Stop Losing Your Keys: 5 Fixes That Actually Work”'
     caption: 'The same guide, now generated from one content file and the shared design system'
     wide: false
 links:

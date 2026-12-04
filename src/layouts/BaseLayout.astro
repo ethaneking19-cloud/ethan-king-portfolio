@@ -11,6 +11,8 @@ interface Props {
   /** Absolute or root-relative social card. Case studies pass their own. */
   image?: string;
   imageAlt?: string;
+  /** Card headline. Defaults to the page title; the homepage sets a fuller one. */
+  socialTitle?: string;
 }
 
 const {
@@ -19,10 +21,12 @@ const {
   noindex = false,
   image,
   imageAlt = 'Ethan King — portfolio of web applications for churches, ministries and small teams',
+  socialTitle,
 } = Astro.props;
 
 const siteName = 'Ethan King';
 const pageTitle = title === siteName ? siteName : `${title} — ${siteName}`;
+const cardTitle = socialTitle ?? pageTitle;
 
 // Canonical and social images must be absolute; fall back to the live origin
 // while the dev server has no `site` configured.
@@ -45,7 +49,7 @@ const beaconToken = import.meta.env.PUBLIC_CF_BEACON_TOKEN;
     {noindex && <meta name="robots" content="noindex" />}
     <meta name="theme-color" content="#f2efe9" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content={pageTitle} />
+    <meta property="og:title" content={cardTitle} />
     <meta property="og:description" content={description} />
     <link rel="canonical" href={canonical} />
     <meta property="og:url" content={canonical} />
@@ -54,6 +58,7 @@ const beaconToken = import.meta.env.PUBLIC_CF_BEACON_TOKEN;
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={cardTitle} />
     <meta name="twitter:image" content={socialImage} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
