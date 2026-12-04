@@ -1,6 +1,13 @@
 # Deploying
 
-**Live:** https://ethan-king-portfolio.ethanking.workers.dev
+**Live:** https://ethanking.pages.dev (Cloudflare Pages)
+**Still serving:** https://ethan-king-portfolio.ethanking.workers.dev (same build)
+
+Both hosts run the same `dist/`. The Pages copy exists because LinkedIn's link
+preview (and other fetchers) cannot connect to `*.workers.dev` at all — it returns
+"Unable to connect to server. Bad DNS, bad gateway" for every workers.dev host while
+normal custom domains and `pages.dev` preview fine. `site` in `astro.config.mjs`
+points at the Pages host, so canonical, `og:url` and the sitemap name it.
 
 Cloudflare Worker `ethan-king-portfolio`, on the Cloudflare account with the
 `ethanking` Workers subdomain. Static build from `dist/` served as Workers
@@ -42,8 +49,40 @@ keeps the same CSP, HSTS and framing headers as the rest of the portfolio.
 
 ```bash
 wrangler login        # only when the OAuth token has expired
-npm run deploy        # astro build, then wrangler deploy
+npm run deploy        # astro build, then wrangler deploy (Workers)
+npm run deploy:pages  # astro build, then a Pages deployment
 ```
+
+### Pages deploy
+
+`wrangler pages deploy` refuses a custom config path and always reads the config
+from the working directory, while `wrangler.jsonc` here describes the Worker
+(`main`/`assets`, which Pages rejects). `scripts/deploy-pages.mjs` therefore stages
+`.pages-deploy/` — a Pages-shaped `wrangler.jsonc`, the same `dist/` contents, and
+`worker.js` copied in as `_worker.js` — and runs Wrangler inside it with no
+directory argument. Wrangler discovers the config by walking up from the deploy
+directory and prefers `wrangler.jsonc`, which is why the staged config has that
+name and why the directory argument must be omitted: with a directory argument the
+config (and its D1 binding) is skipped and the deploy still "succeeds".
+
+`_worker.js` is Pages advanced mode. The Worker code is unchanged: the contact
+form, the 404 fallback, the copy editor and `/media/*` all run over `env.ASSETS`
+and the same D1 database, so both hosts write to one inbox. `_headers` is applied
+by Pages, so every route (including the synthetic 404) keeps the hash-pinned CSP.
+
+Secrets are per project and cannot be copied from the Worker. Set them on the
+Pages project once:
+
+```bash
+wrangler pages secret put ADMIN_PASSWORD --project-name ethanking
+wrangler pages secret put ADMIN_SESSION_SECRET --project-name ethanking
+wrangler pages secret put CONTACT_SALT --project-name ethanking
+wrangler pages secret put CONTACT_ALERT_URL --project-name ethanking
+```
+
+Until they are set, `/api/admin/session` reports `configured: false` (no editor)
+and the contact form still saves to D1 but sends no alert and hashes the sender IP
+without the salt.
 
 `npm run deploy` prints the URL and a version ID. Assets are content-hashed, so
 repeat deploys only upload what changed. A brand-new version can 404 for a few
@@ -161,6 +200,12 @@ Separate from the production `judson-rec` Worker and database. It runs the same 
 `DEMO_DATA=on`, a dedicated D1 database, and a CSP `frame-ancestors` allowlist for this
 portfolio. Rebuild it from the local Judson checkout with `wrangler.demo.jsonc`; see
 `docs/showcase.md` for the build command and header details.
+
+The allowlist must contain every origin that frames it. It currently names the
+`workers.dev` host only, so the demo renders in the case study on the Workers copy and
+is refused on `ethanking.pages.dev` (`frame-ancestors` belongs to the framed page, not
+to this site's `frame-src`). Add `https://ethanking.pages.dev` there and redeploy the
+demo before retiring the Workers host.
 
 ## Fallback host
 

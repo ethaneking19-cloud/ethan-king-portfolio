@@ -11,6 +11,7 @@
     "csp": "npm run build && node scripts/check-csp.mjs",
     "smoke": "npm run build && node scripts/check-csp.mjs && node scripts/smoke-demos.mjs",
     "deploy": "npm run build && wrangler deploy",
+    "deploy:pages": "npm run build && node scripts/deploy-pages.mjs",
     "contact:schema": "wrangler d1 execute ethan-king-portfolio-contact --remote --file=db/contact.sql",
     "contact:schema:local": "wrangler d1 execute ethan-king-portfolio-contact --local --file=db/contact.sql",
     "admin:schema": "wrangler d1 execute ethan-king-portfolio-contact --remote --file=db/admin.sql",

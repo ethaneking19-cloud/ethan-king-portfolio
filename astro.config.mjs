@@ -4,7 +4,7 @@ import sitemap from '@astrojs/sitemap';
 
 export default defineConfig({
   // Canonical URLs, the sitemap and absolute og:image URLs all derive from this.
-  site: 'https://ethan-king-portfolio.ethanking.workers.dev',
+  site: 'https://ethanking.pages.dev',
   // Astro 7 defaults to JSX whitespace rules, which can join inline words.
   compressHTML: true,
   integrations: [
