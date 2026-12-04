@@ -19,7 +19,8 @@
     "messages": "wrangler d1 execute ethan-king-portfolio-contact --remote --command \"SELECT id, created_at, name, email, message FROM messages ORDER BY id DESC LIMIT 50\"",
     "showcase": "node scripts/build-showcase.mjs all",
     "showcase:lighthouse": "node scripts/build-lighthouse-demo.mjs",
-    "showcase:images": "node scripts/build-showcase.mjs optimize"
+    "showcase:images": "node scripts/build-showcase.mjs optimize",
+    "og": "node scripts/build-og.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.7",

@@ -288,6 +288,9 @@ log instead of quietly collecting nothing. The CSP already allowlists
 Social cards: the homepage and index pages share `public/og.jpg`, but each case
 study renders its own 1200×630 JPEG at build time from its cover (`getImage` with
 `fit: 'cover'`), so sharing one project on LinkedIn shows that project.
+`public/og.jpg` is generated, not hand-drawn: `npm run og` renders it from HTML in
+`scripts/build-og.mjs`, whose `COPY` block must match the homepage hero and ledger,
+so a positioning change does not leave the card advertising the old wording.
 
 ## Contact form
 

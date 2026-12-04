@@ -28,7 +28,7 @@ const CHROME_CANDIDATES = [
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-function findChrome() {
+export function findChrome() {
   const found = CHROME_CANDIDATES.find((candidate) => fs.existsSync(candidate))
   if (!found) {
     throw new Error('Chrome or Edge was not found; set CHROME_PATH to its executable.')
