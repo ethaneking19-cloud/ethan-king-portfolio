@@ -228,6 +228,52 @@ function buildNmep() {
 }
 
 /**
+ * No More Everyday Problems V2 lives on its own domain, which sends
+ * `frame-ancestors 'none'`, so the case study embeds this same-origin copy.
+ * Every page sits flat at the site root, so dropping the leading slash from its
+ * links is enough to keep navigation working inside the copy.
+ */
+function buildNmepV2() {
+  const src = clone(NMEP_REPO, 'nmep-v2')
+  const out = path.join(SHOWCASE, 'no-more-everyday-problems-v2')
+  rmrf(out)
+  fs.mkdirSync(out, { recursive: true })
+
+  const staticAssets = ['styles.css', 'app.js', 'affiliate.js', 'fonts']
+  copyEntries(src, out, [
+    ...htmlFiles(src),
+    ...staticAssets.filter((f) => fs.existsSync(path.join(src, f))),
+  ])
+  copyEntries(src, out, ['images'])
+
+  const pruned = pruneUnusedImages(out)
+  if (pruned) log(`  pruned ${pruned} unreferenced images`)
+
+  // The live site uses extensionless root URLs (`/about`, `/?cat=car`). A static
+  // copy needs explicit files, on both the Pages deploy and the Worker's assets.
+  const pages = new Set(htmlFiles(out).map((file) => file.replace(/\.html$/, '')))
+  let relinked = 0
+  for (const file of htmlFiles(out)) {
+    const target = path.join(out, file)
+    const before = fs.readFileSync(target, 'utf8')
+    const after = before.replace(/(href|src)="\/([^"']*)"/g, (match, attr, rest) => {
+      if (/^[a-z]+:/i.test(rest) || rest.startsWith('/')) return match
+      const [, base, tail] = rest.match(/^([^?#]*)(.*)$/)
+      const target = base === '' ? 'index' : base
+      if (!pages.has(target)) return match
+      return `${attr}="${target}.html${tail}"`
+    })
+    if (after !== before) {
+      fs.writeFileSync(target, after)
+      relinked += 1
+    }
+  }
+  log(`  relinked root URLs in ${relinked} pages`)
+
+  log(`✓ nmep-v2 → ${path.relative(ROOT, out)} (${mb(dirSize(out))})`)
+}
+
+/**
  * Gather has no remote, and its demo needs a leader picker that the real app does not
  * have. The patch is applied to a backup-protected copy of one screen, built, and then
  * the original file is restored no matter how the build goes.
@@ -417,6 +463,7 @@ function verify() {
 const tasks = {
   cdec: buildCdec,
   nmep: buildNmep,
+  nmepv2: buildNmepV2,
   gather: buildGather,
   optimize: () => optimizeImages(),
   verify,

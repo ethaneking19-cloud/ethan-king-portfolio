@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="No More Everyday Problems">
+  <rect width="64" height="64" rx="15" fill="#0c1424"/>
+  <path d="M20 46V18l24 28V18" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M42 47l6 6 11-13" fill="none" stroke="#e0590f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

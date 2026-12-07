@@ -18,6 +18,7 @@
     "admin:schema:local": "wrangler d1 execute ethan-king-portfolio-contact --local --file=db/admin.sql",
     "messages": "wrangler d1 execute ethan-king-portfolio-contact --remote --command \"SELECT id, created_at, name, email, message FROM messages ORDER BY id DESC LIMIT 50\"",
     "showcase": "node scripts/build-showcase.mjs all",
+    "showcase:nmepv2": "node scripts/build-showcase.mjs nmepv2",
     "showcase:lighthouse": "node scripts/build-lighthouse-demo.mjs",
     "showcase:images": "node scripts/build-showcase.mjs optimize",
     "og": "node scripts/build-og.mjs"

@@ -27,10 +27,6 @@ demo:
   label: 'Live demo — sample data'
   note: "A separate demo copy on its own free Worker and database. Try the week board, then open Roll Call and tap I'm in on an open session — the ministry's live site and real headcounts are untouched."
   device: 'mobile'
-  # The demo Worker's `frame-ancestors` allowlists the workers.dev host only, so
-  # it is a linked screenshot here rather than an empty frame on the Pages copy.
-  poster: './images/judson-demo.jpg'
-  posterAlt: 'Three screens side by side: the this-week board, the Roll Call headcount page, and the staff administration dashboard'
 ---
 
 ## The problem
