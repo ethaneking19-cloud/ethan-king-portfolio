@@ -685,14 +685,18 @@ body {
    frame as a live embed and links out, so the slot never reads as broken. */
 .demo-poster {
   position: relative;
-  display: block;
+  display: grid;
+  place-items: center;
   overflow: hidden;
   background: #fff;
 }
 
+/* Never upscale past the screenshot's own pixels: a 615px-wide gallery shot
+   would go soft stretched across a 1200px frame. */
 .demo-poster img {
   display: block;
-  width: 100%;
+  width: auto;
+  max-width: 100%;
   height: auto;
 }
 
