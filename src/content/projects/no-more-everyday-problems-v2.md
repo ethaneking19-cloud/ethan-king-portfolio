@@ -25,6 +25,9 @@ demo:
   label: 'Live site'
   note: 'The live site on its own domain — 17+ guides with live Amazon affiliate links and product picks. Open a guide to see a generated page.'
   height: 760
+  # The site sends `frame-ancestors 'none'`, so it cannot render inside a frame.
+  poster: './images/nmep-v2-cover.png'
+  posterAlt: 'The V2 homepage: a large sans-serif headline, a product card and a clean white layout'
 ---
 
 ## Why rebuild

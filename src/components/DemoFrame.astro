@@ -1,4 +1,7 @@
 ---
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
 type Device = 'desktop' | 'mobile';
 
 interface Props {
@@ -9,10 +12,27 @@ interface Props {
   height?: number;
   /** Mobile demos render at a phone-sized viewport inside a device shell. */
   device?: Device;
+  /**
+   * A demo on another origin can refuse framing (`frame-ancestors`) or simply be
+   * unreachable at presentation time. Passing a poster keeps the slot filled with
+   * a real screenshot that links out instead of an empty frame.
+   */
+  poster?: ImageMetadata;
+  posterAlt?: string;
 }
 
-const { src, title, label = 'Live demo', note, height = 680, device = 'desktop' } = Astro.props;
-const isMobile = device === 'mobile';
+const {
+  src,
+  title,
+  label = 'Live demo',
+  note,
+  height = 680,
+  device = 'desktop',
+  poster,
+  posterAlt,
+} = Astro.props;
+const isPoster = Boolean(poster);
+const isMobile = device === 'mobile' && !isPoster;
 const PHONE_HEIGHT = 844;
 
 const display = src.startsWith('http') ? new URL(src).host : src.replace(/index\.html$/, '');
@@ -21,7 +41,7 @@ const display = src.startsWith('http') ? new URL(src).host : src.replace(/index\
 <section class="demo shell">
   <div class="demo-head">
     <p class="kicker">
-      {label} <span class="sep">/</span> {isMobile ? 'Phone preview' : 'Interactive'}
+      {label} <span class="sep">/</span> {isPoster ? 'Open in a new tab' : isMobile ? 'Phone preview' : 'Interactive'}
     </p>
     <a class="demo-open mono" href={src} target="_blank" rel="noopener noreferrer">
       Open full screen <span aria-hidden="true">↗</span>
@@ -34,12 +54,28 @@ const display = src.startsWith('http') ? new URL(src).host : src.replace(/index\
         <div class="demo-bar">
           <span class="demo-dots" aria-hidden="true"><i></i><i></i><i></i></span>
           <span class="demo-url mono">{display}</span>
-          <button class="demo-reload mono" type="button" data-demo-reload>Reload</button>
+          {!isPoster && (
+            <button class="demo-reload mono" type="button" data-demo-reload>
+              Reload
+            </button>
+          )}
         </div>
       )
     }
     {
-      isMobile ? (
+      isPoster ? (
+        <a class="demo-poster" href={src} target="_blank" rel="noopener noreferrer">
+          <Image
+            src={poster!}
+            alt={posterAlt ?? title}
+            widths={[720, 1080, 1440]}
+            sizes="(max-width: 900px) 100vw, 1200px"
+            loading="eager"
+            decoding="async"
+          />
+          <span class="demo-poster-badge mono">Open live demo <span aria-hidden="true">↗</span></span>
+        </a>
+      ) : isMobile ? (
         <div class="phone" data-phone>
           <div class="phone-screen">
             <iframe
