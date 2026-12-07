@@ -9,7 +9,7 @@ tools: ['Node.js', 'HTML/CSS/JS', 'Cloudflare']
 summary: 'One config file to a complete real estate site — listings, neighborhoods, guides and a lead dashboard.'
 status: 'Live'
 featured: true
-order: 4
+order: 5
 cover: './images/realtor-cover.jpg'
 coverAlt: 'The Jeffrey Smith realtor homepage with a serif headline and portrait'
 gallery:

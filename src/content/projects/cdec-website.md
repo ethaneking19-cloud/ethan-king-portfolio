@@ -9,7 +9,7 @@ tools: ['HTML', 'CSS', 'Vanilla JavaScript']
 summary: "Union University's computing club site, plus a free phishing-awareness toolkit for the whole campus."
 status: 'Live'
 featured: true
-order: 2
+order: 3
 cover: './images/cdec-cover.jpg'
 coverAlt: 'CDEC homepage in Union University red with the headline We build, break, and defend technology'
 gallery:
@@ -18,13 +18,16 @@ gallery:
     caption: 'The Phishing Hub states its safety model before showing a single tool'
     wide: false
 links:
-  live: 'https://site-31cb9e0f739743acb342cafe2750f69a.freebuff.page'
+  live: 'https://site-a8c8be058e9a47d1aea8f75cf95c1665.freebuff.page'
   repo: 'https://github.com/ethaneking19-cloud/cdec-website'
 demo:
-  embed: '/showcase/cdec/index.html'
-  label: 'Live demo'
-  note: 'A bundled copy of the site running inside this page — all three phishing tools are fully interactive.'
-  height: 720
+  # The deployed site rather than the repository copy: content edited through the
+  # staff CMS lives in its database, so only the deployment shows the current
+  # wording. Its own bundle stays in public/showcase/cdec as the rebuild fallback.
+  embed: 'https://site-a8c8be058e9a47d1aea8f75cf95c1665.freebuff.page/'
+  label: 'Live site'
+  note: 'The real deployment, frame and all — the phishing toolkit, the quiz and the staff CMS are fully interactive.'
+  height: 760
 ---
 
 ## The problem

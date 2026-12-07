@@ -9,7 +9,7 @@ tools: ['HTML', 'CSS', 'Vanilla JavaScript', 'Python']
 summary: 'The first website I ever built: eleven plain-spoken product guides, written one HTML page at a time.'
 status: 'Archived'
 featured: true
-order: 6
+order: 7
 cover: './images/nmep-v1-cover.png'
 coverAlt: 'The V1 No More Everyday Problems homepage: a serif headline, category chips and a featured-guide card on a peach ground'
 gallery:

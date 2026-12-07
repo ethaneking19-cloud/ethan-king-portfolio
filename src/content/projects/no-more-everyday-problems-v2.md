@@ -9,7 +9,7 @@ tools: ['Python', 'HTML', 'CSS', 'Vanilla JavaScript']
 summary: 'A working Amazon affiliate site on its own domain: 17+ buying guides from one content file, with tracked links, disclosure and search metadata baked in.'
 status: 'Live'
 featured: true
-order: 7
+order: 1
 cover: './images/nmep-v2-cover.png'
 coverAlt: 'The V2 No More Everyday Problems homepage: a large sans-serif headline, a product card and a clean white layout'
 gallery:

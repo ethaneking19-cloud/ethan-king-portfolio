@@ -9,7 +9,7 @@ tools: ['Vite', 'TypeScript', 'Supabase', 'PostgreSQL']
 summary: 'Attendance and care for a college ministry — logged on a phone, in the room, in under a minute.'
 status: 'Live'
 featured: true
-order: 5
+order: 6
 cover: './images/gather-cover.jpg'
 coverAlt: 'The Gather check-in screen: warm cream interface with stat tiles and a roll-call list'
 links:

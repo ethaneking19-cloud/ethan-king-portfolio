@@ -9,7 +9,7 @@ tools: ['Vanilla JavaScript', 'CSS', 'Supabase', 'Cloudflare']
 summary: 'A staff operations console for a community ministry: intake, check-ins, points, reports and backups.'
 status: 'Live'
 featured: true
-order: 3
+order: 4
 cover: './images/lighthouse-cover.jpg'
 coverAlt: 'A church at sunset with an open book in the foreground'
 links:

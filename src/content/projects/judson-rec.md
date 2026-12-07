@@ -9,7 +9,7 @@ tools: ['Next.js 16', 'React 19', 'Tailwind CSS v4', 'Cloudflare Workers', 'Clou
 summary: 'The public front door to a church recreation ministry — live schedules, headcounts and leagues.'
 status: 'Live'
 featured: true
-order: 1
+order: 2
 cover: './images/judson-cover.jpg'
 coverAlt: 'Judson Rec brand card in navy with the ministry mark and a basketball icon'
 gallery:
