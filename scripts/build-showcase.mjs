@@ -398,7 +398,9 @@ function patchSignInDemo(source) {
  * Recompress bundled photos in place: 950 px long edge, quality 68, mozjpeg.
  * Filenames stay identical so the pages keep working.
  */
-async function optimizeImages(targets = ['no-more-everyday-problems', 'gather', 'cdec']) {
+async function optimizeImages(
+  targets = ['no-more-everyday-problems', 'no-more-everyday-problems-v2', 'gather', 'cdec'],
+) {
   for (const name of targets) {
     const dir = path.join(SHOWCASE, name)
     if (!fs.existsSync(dir)) continue
@@ -478,6 +480,7 @@ try {
   if (command === 'all') {
     buildCdec()
     buildNmep()
+    buildNmepV2()
     buildGather()
     await optimizeImages()
     if (!verify()) process.exitCode = 1

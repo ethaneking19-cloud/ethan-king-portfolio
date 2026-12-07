@@ -41,9 +41,6 @@ const projects = defineCollection({
         .object({
           /** Same-origin path or absolute URL shown in the framed iframe. */
           embed: z.string().optional(),
-          /** Screenshot shown instead of the frame when the demo refuses framing. */
-          poster: image().optional(),
-          posterAlt: z.string().optional(),
           label: z.string().optional(),
           note: z.string().optional(),
           /** Desktop frame height; mobile demos use the fixed phone viewport. */

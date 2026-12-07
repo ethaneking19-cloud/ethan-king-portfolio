@@ -681,46 +681,6 @@ body {
   background: #fff;
 }
 
-/* Poster stand-in for demos that refuse framing. The screenshot sits in the same
-   frame as a live embed and links out, so the slot never reads as broken. */
-.demo-poster {
-  position: relative;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  background: #fff;
-}
-
-/* Never upscale past the screenshot's own pixels: a 615px-wide gallery shot
-   would go soft stretched across a 1200px frame. */
-.demo-poster img {
-  display: block;
-  width: auto;
-  max-width: 100%;
-  height: auto;
-}
-
-.demo-poster-badge {
-  position: absolute;
-  right: 14px;
-  bottom: 14px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 9px 13px;
-  background: color-mix(in srgb, var(--paper) 94%, transparent);
-  border: 1px solid var(--rule);
-  color: var(--ink);
-  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
-}
-
-.demo-poster:hover .demo-poster-badge,
-.demo-poster:focus-visible .demo-poster-badge {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--paper);
-}
-
 /* Mobile-first demos get a phone viewport and a physical device shell rather
    than the desktop browser chrome. The screen stays 390px wide; the shell is
    scaled to fit narrow pages instead of narrowing the app's viewport. */
