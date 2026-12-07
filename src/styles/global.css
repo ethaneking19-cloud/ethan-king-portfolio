@@ -687,6 +687,9 @@ body {
 .demo-phone-stage {
   display: grid;
   place-items: center;
+  /* The shell keeps its 414px layout width while a transform scales it down to
+     fit, so clip the unscaled box rather than the page. */
+  overflow: hidden;
   padding: clamp(26px, 5vw, 56px) 18px;
   background:
     radial-gradient(80% 60% at 50% 0%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%),
@@ -761,14 +764,12 @@ body {
     height: 460px;
   }
 
+  /* The shell is narrowed by the fit script, never scaled: a `zoom` or
+     `transform` on an ancestor breaks pointer hit-testing inside the
+     cross-origin demo, which made every button look dead on phones. */
   .demo-phone-stage {
     margin-inline: calc(-1 * var(--pad));
     padding: 22px 8px;
-  }
-
-  .phone {
-    /* Fallback if the fit script has not run yet. */
-    zoom: 0.8;
   }
 }
 
@@ -776,15 +777,33 @@ body {
   .demo-head .kicker {
     white-space: normal;
   }
-
-  .phone {
-    zoom: 0.7;
-  }
 }
 
-@media (max-width: 350px) {
+@media (max-width: 430px) {
+  /* Phone-width pages drop the device shell and run the demo full-bleed at its
+     real 390x844 viewport. Scaling to fit would be cheaper, but a scaled
+     ancestor stops taps reaching the cross-origin iframe in Chrome. */
+  .demo-phone-stage {
+    margin-inline: calc(-1 * var(--pad));
+    padding: 0;
+    overflow-x: auto;
+  }
+
   .phone {
-    zoom: 0.68;
+    width: 390px;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .phone::before,
+  .phone::after {
+    display: none;
+  }
+
+  .phone-screen {
+    border-radius: 0;
   }
 }
 

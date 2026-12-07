@@ -72,8 +72,16 @@ const display = src.startsWith('http') ? new URL(src).host : src.replace(/index\
       const phone = stage.querySelector('[data-phone]');
       if (!phone) return;
 
-      // Measure the unscaled shell, then fit it to the stage's content box.
-      phone.style.zoom = '1';
+      // The screen has to stay a true 390×844 viewport (the smoke check and the
+      // demo's own layout assume a phone). Scaling cannot do that: Chrome
+      // mis-maps pointer coordinates inside a cross-origin iframe under a
+      // fractional `zoom` *or* `transform`, so the demo looked perfect and
+      // ignored every tap. Narrow pages therefore use the full-bleed shell from
+      // the media query below, unscaled, and only wide pages scale — where the
+      // factor is 1 anyway.
+      phone.style.transform = '';
+      phone.style.marginBottom = '';
+      if (window.innerWidth <= 430) return;
       const styles = getComputedStyle(stage);
       const available =
         stage.clientWidth - parseFloat(styles.paddingLeft) - parseFloat(styles.paddingRight);
@@ -81,7 +89,11 @@ const display = src.startsWith('http') ? new URL(src).host : src.replace(/index\
       if (!natural || available <= 0) return;
 
       const scale = Math.min(1, available / natural);
-      phone.style.zoom = String(scale);
+      if (scale === 1) return;
+      phone.style.transformOrigin = 'top center';
+      phone.style.transform = `scale(${scale})`;
+      // A transform does not affect layout, so give the scaled-away height back.
+      phone.style.marginBottom = `${-(1 - scale) * phone.offsetHeight}px`;
     });
   }
 
