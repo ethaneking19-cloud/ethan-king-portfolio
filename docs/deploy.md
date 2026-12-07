@@ -258,6 +258,38 @@ npx wrangler dev --var ADMIN_PASSWORD:local-test
 The editor page is `noindex` and out of the sitemap, but it is still a public
 URL: the login form is the only thing behind it that anyone can reach.
 
+## Status page
+
+`/status` is the private control panel: the security headers the live site
+actually sends, page-view traffic, and what is stored in D1. It is `noindex` and
+uses the same `ADMIN_PASSWORD` sign-in as the editor, but unlike `/admin` it can
+be read before signing in only as far as the header audit goes — traffic and data
+counts need a session (`/api/admin/status` answers 401 without one).
+
+- The header audit runs in the browser: it re-fetches `/` and reads CSP, HSTS,
+  `nosniff`, referrer, permissions and COOP from the response the visitor got, so
+  it describes the deployment rather than the source files.
+- Traffic is first-party and coarse. The Worker counts one integer per path per
+  UTC day for requests the browser marks `Sec-Fetch-Mode: navigate` with an HTML
+  `Accept` header, which excludes crawler and asset traffic without a bot list.
+  No IP, user agent or cookie is stored, and `/api`, `/media`, `/showcase`,
+  `/admin`, `/status` and `/404` are never counted. Writes are skipped when D1 is
+  absent and failures are logged, never surfaced to the visitor.
+- Counts only leave the database: message totals and the latest timestamp, never
+  a name, address or body.
+
+One-time setup for the traffic table (the header audit and the data panel work
+without it):
+
+```bash
+npm run analytics:schema             # creates views (path, day, hits)
+npm run analytics:schema:local       # same, against local workerd
+```
+
+Until `ADMIN_PASSWORD` is set on a deployment, `/status` says so and offers the
+`wrangler` command, exactly like `/api/admin/session` reports
+`configured: false` for the editor.
+
 ## Headers and analytics
 
 `public/_headers` sets `nosniff`, a strict referrer policy, `SAMEORIGIN` framing

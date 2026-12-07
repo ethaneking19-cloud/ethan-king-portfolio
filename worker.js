@@ -34,6 +34,8 @@ export default {
     if (url.pathname.startsWith('/api/admin/')) return handleAdmin(request, env, url);
     if (url.pathname.startsWith('/api/')) return json({ error: 'Not found' }, 404);
 
+    if (isNavigation(request, url) && env.DB) ctx.waitUntil(countView(env, url.pathname));
+
     const response = await env.ASSETS.fetch(request);
     if (response.status !== 404) return applyEdits(response, env, url);
 
@@ -527,6 +529,13 @@ async function handleAdmin(request, env, url) {
     return json({ error: 'Sign in to use the editor.' }, 401);
   }
 
+  if (pathname === '/api/admin/status') {
+    if (request.method !== 'GET') {
+      return json({ error: 'Method not allowed' }, 405, { Allow: 'GET' });
+    }
+    return readStatus(env);
+  }
+
   if (pathname === '/api/admin/content') {
     if (request.method === 'GET') return readContent(request, env);
     if (request.method === 'PUT') {
@@ -543,6 +552,118 @@ async function handleAdmin(request, env, url) {
   }
 
   return json({ error: 'Not found' }, 404);
+}
+
+/* --------------------------- page-view counting -------------------------- */
+
+/**
+ * A page view is a request the browser itself labels a navigation, for an HTML
+ * document. Bots and asset requests never carry both, so the counter stays free
+ * of crawler noise without a user-agent list.
+ */
+function isNavigation(request, url) {
+  if (request.method !== 'GET') return false;
+  if ((request.headers.get('Sec-Fetch-Mode') || '') !== 'navigate') return false;
+  if (!(request.headers.get('Accept') || '').includes('text/html')) return false;
+  const path = url.pathname;
+  if (/^\/(api|media|showcase)\//.test(path)) return false;
+  return !['/admin', '/admin/', '/status', '/status/', '/404', '/404.html'].includes(path);
+}
+
+/** One integer per path per UTC day. Failure here must never affect the page. */
+async function countView(env, pathname) {
+  const path = (pathname.replace(/index\.html$/, '') || '/').slice(0, 120);
+  try {
+    await env.DB.prepare(
+      "INSERT INTO views (path, day, hits) VALUES (?, date('now'), 1) " +
+        'ON CONFLICT(path, day) DO UPDATE SET hits = hits + 1',
+    )
+      .bind(path)
+      .run();
+  } catch (cause) {
+    // A missing table is expected until `npm run analytics:schema` has run.
+    console.error('view count skipped', cause?.message ?? cause);
+  }
+}
+
+/* ------------------------------ /status data ----------------------------- */
+
+/**
+ * Everything the private status page shows. Counts and timestamps only: no
+ * message bodies, no email addresses and no IP hashes leave the database.
+ */
+async function readStatus(env) {
+  const config = {
+    adminPassword: Boolean(env.ADMIN_PASSWORD),
+    adminSessionSecret: Boolean(env.ADMIN_SESSION_SECRET),
+    contactSalt: Boolean(env.CONTACT_SALT),
+    contactAlert: Boolean(env.CONTACT_ALERT_URL),
+  };
+
+  try {
+    const messages = await env.DB.prepare(
+      'SELECT COUNT(*) AS total, MAX(created_at) AS latest FROM messages',
+    ).first();
+    const recentMessages = await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM messages WHERE created_at > datetime('now', '-7 days')",
+    ).first();
+    const edits = await env.DB.prepare('SELECT COUNT(*) AS n FROM edits').first();
+    const images = await env.DB.prepare(
+      'SELECT COUNT(*) AS n, COALESCE(SUM(bytes), 0) AS bytes FROM images',
+    ).first();
+    const attempts = await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM admin_attempts WHERE created_at > datetime('now', '-24 hours')",
+    ).first();
+
+    let traffic = null;
+    try {
+      const today = await env.DB.prepare(
+        "SELECT COALESCE(SUM(hits), 0) AS n FROM views WHERE day = date('now')",
+      ).first();
+      const week = await env.DB.prepare(
+        "SELECT COALESCE(SUM(hits), 0) AS n FROM views WHERE day > date('now', '-7 days')",
+      ).first();
+      const total = await env.DB.prepare('SELECT COALESCE(SUM(hits), 0) AS n FROM views').first();
+      const top = await env.DB.prepare(
+        "SELECT path, SUM(hits) AS hits FROM views WHERE day > date('now', '-30 days') " +
+          'GROUP BY path ORDER BY hits DESC LIMIT 8',
+      ).all();
+      const days = await env.DB.prepare(
+        "SELECT day, SUM(hits) AS hits FROM views WHERE day > date('now', '-14 days') " +
+          'GROUP BY day ORDER BY day',
+      ).all();
+      traffic = {
+        today: today?.n ?? 0,
+        week: week?.n ?? 0,
+        total: total?.n ?? 0,
+        top: top.results ?? [],
+        days: days.results ?? [],
+      };
+    } catch (cause) {
+      console.error('traffic unavailable', cause?.message ?? cause);
+    }
+
+    return json({
+      ok: true,
+      config,
+      data: {
+        messages: messages?.total ?? 0,
+        messagesLast7: recentMessages?.n ?? 0,
+        latestMessageAt: messages?.latest ?? null,
+        edits: edits?.n ?? 0,
+        images: images?.n ?? 0,
+        imageBytes: images?.bytes ?? 0,
+        failedSignIns24h: attempts?.n ?? 0,
+      },
+      traffic,
+    });
+  } catch (cause) {
+    console.error('status unavailable', cause);
+    return json(
+      { error: 'The editor tables are missing. Run `npm run admin:schema`, then reload.' },
+      503,
+    );
+  }
 }
 
 async function signIn(request, env, url) {

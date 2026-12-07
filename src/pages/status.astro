@@ -1,0 +1,475 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Status"
+  description="Private status page: security headers, traffic and stored data."
+  noindex
+>
+  <section class="page-head shell">
+    <p class="kicker">Private <span class="sep">/</span> Status</p>
+    <h1 class="page-title">Status</h1>
+    <p class="page-intro">
+      What the live site is actually serving: the security headers it sends on every page,
+      how much traffic it is getting, and what sits in the database. Counts only — no
+      message text and no visitor identifiers are read here.
+    </p>
+  </section>
+
+  <div class="shell status-page">
+    <section class="panel" aria-labelledby="security-title">
+      <div class="panel-head">
+        <h2 id="security-title" class="mono">01 / Security</h2>
+        <p class="mono panel-note" data-audit-status>checking the live headers…</p>
+      </div>
+      <table class="checks" data-audit>
+        <tbody></tbody>
+      </table>
+      <p class="mono panel-foot" data-audit-foot></p>
+    </section>
+
+    <form class="panel login" data-login hidden>
+      <label class="login-field">
+        <span class="mono">Password</span>
+        <input type="password" name="password" autocomplete="current-password" required />
+      </label>
+      <div class="login-foot">
+        <button class="live-link" type="submit">Sign in</button>
+        <p class="mono" data-login-status role="status" aria-live="polite"></p>
+      </div>
+    </form>
+
+    <section class="panel" data-traffic hidden aria-labelledby="traffic-title">
+      <div class="panel-head">
+        <h2 id="traffic-title" class="mono">02 / Traffic</h2>
+        <p class="mono panel-note">page views, counted by this site</p>
+      </div>
+      <dl class="figures" data-traffic-figures></dl>
+      <table class="checks" data-traffic-top>
+        <tbody></tbody>
+      </table>
+      <p class="mono panel-foot" data-traffic-foot></p>
+    </section>
+
+    <section class="panel" data-data-panel hidden aria-labelledby="data-title">
+      <div class="panel-head">
+        <h2 id="data-title" class="mono">03 / Data</h2>
+        <p class="mono panel-note">Cloudflare D1</p>
+      </div>
+      <dl class="figures" data-data-figures></dl>
+      <p class="mono panel-foot" data-data-foot></p>
+    </section>
+
+    <p class="mono status-out" data-out role="status" aria-live="polite"></p>
+
+    <p class="mono status-note">
+      Traffic is first-party and intentionally coarse: one integer per page per day, no
+      cookies and no IP. Cloudflare Web Analytics covers referrers and countries when
+      <code>PUBLIC_CF_BEACON_TOKEN</code> is set at build time; this page reports whether the
+      beacon is shipping.
+    </p>
+  </div>
+</BaseLayout>
+
+<script>
+  const auditRows = document.querySelector<HTMLElement>('[data-audit] tbody');
+  const auditStatus = document.querySelector<HTMLElement>('[data-audit-status]');
+  const auditFoot = document.querySelector<HTMLElement>('[data-audit-foot]');
+
+  const login = document.querySelector<HTMLFormElement>('[data-login]');
+  const loginStatus = document.querySelector<HTMLElement>('[data-login-status]');
+  const trafficPanel = document.querySelector<HTMLElement>('[data-traffic]');
+  const trafficFigures = document.querySelector<HTMLElement>('[data-traffic-figures]');
+  const trafficTop = document.querySelector<HTMLElement>('[data-traffic-top] tbody');
+  const trafficFoot = document.querySelector<HTMLElement>('[data-traffic-foot]');
+  const dataPanel = document.querySelector<HTMLElement>('[data-data-panel]');
+  const dataFigures = document.querySelector<HTMLElement>('[data-data-figures]');
+  const dataFoot = document.querySelector<HTMLElement>('[data-data-foot]');
+  const out = document.querySelector<HTMLElement>('[data-out]');
+
+  type Check = { label: string; ok: boolean; detail: string; optional?: boolean };
+
+  const row = (check: Check) => {
+    const state = check.ok ? 'pass' : check.optional ? 'off' : 'fail';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="mark ${check.ok ? 'ok' : check.optional ? 'warn' : 'bad'}">${state}</td>` +
+      `<th scope="row">${check.label}</th><td class="detail mono"></td>`;
+    tr.querySelector('.detail')!.textContent = check.detail;
+    return tr;
+  };
+
+  const figure = (label: string, value: string, note?: string) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'figure';
+    wrap.innerHTML = '<dt class="mono"></dt><dd></dd>';
+    wrap.querySelector('dt')!.textContent = label;
+    wrap.querySelector('dd')!.textContent = value;
+    if (note) {
+      const small = document.createElement('span');
+      small.className = 'mono figure-note';
+      small.textContent = note;
+      wrap.appendChild(small);
+    }
+    return wrap;
+  };
+
+  /** Read the headers the live site actually sends, from the browser's own copy. */
+  async function auditHeaders() {
+    const checks: Check[] = [];
+    let csp = '';
+    let hashCount = 0;
+
+    try {
+      const response = await fetch('/', { cache: 'no-store', credentials: 'omit' });
+      const headers = response.headers;
+      csp = headers.get('content-security-policy') || '';
+      hashCount = (csp.match(/sha256-/g) || []).length;
+
+      checks.push({ label: 'Served over HTTPS', ok: location.protocol === 'https:', detail: location.origin });
+      checks.push({
+        label: 'Content-Security-Policy',
+        ok: Boolean(csp),
+        detail: csp ? `${hashCount} inline-script hashes` : 'missing',
+      });
+      checks.push({
+        label: 'No inline scripts allowed',
+        ok: Boolean(csp) && !/script-src[^;]*'unsafe-inline'/.test(csp),
+        detail: /script-src[^;]*'unsafe-inline'/.test(csp) ? "script-src allows 'unsafe-inline'" : 'hash-only script-src',
+      });
+      checks.push({
+        label: 'Framing locked to this origin',
+        ok: /frame-ancestors 'self'/.test(csp),
+        detail: /frame-ancestors ([^;]*)/.exec(csp)?.[1]?.trim() || 'no frame-ancestors',
+      });
+      checks.push({
+        label: 'plugins and base-uri closed',
+        ok: /object-src 'none'/.test(csp) && /base-uri 'self'/.test(csp),
+        detail: "object-src 'none'; base-uri 'self'",
+      });
+      checks.push({
+        label: 'Strict-Transport-Security',
+        ok: /max-age=(\d+)/.test(headers.get('strict-transport-security') || '') &&
+          Number(/max-age=(\d+)/.exec(headers.get('strict-transport-security') || '')?.[1] || 0) >= 15552000,
+        detail: headers.get('strict-transport-security') || 'missing',
+      });
+      checks.push({
+        label: 'X-Content-Type-Options',
+        ok: (headers.get('x-content-type-options') || '').toLowerCase() === 'nosniff',
+        detail: headers.get('x-content-type-options') || 'missing',
+      });
+      checks.push({
+        label: 'Referrer-Policy',
+        ok: Boolean(headers.get('referrer-policy')),
+        detail: headers.get('referrer-policy') || 'missing',
+      });
+      checks.push({
+        label: 'Permissions-Policy',
+        ok: Boolean(headers.get('permissions-policy')),
+        detail: (headers.get('permissions-policy') || 'missing').slice(0, 70),
+      });
+      checks.push({
+        label: 'Cross-Origin-Opener-Policy',
+        ok: (headers.get('cross-origin-opener-policy') || '').toLowerCase() === 'same-origin',
+        detail: headers.get('cross-origin-opener-policy') || 'missing',
+      });
+    } catch {
+      checks.push({ label: 'Header read', ok: false, detail: 'the page could not be re-fetched' });
+    }
+
+    const beacon = document.querySelector('script[src*="cloudflareinsights"]');
+    checks.push({
+      label: 'Analytics beacon',
+      ok: Boolean(beacon),
+      detail: beacon ? 'Cloudflare Web Analytics shipping' : 'optional: no PUBLIC_CF_BEACON_TOKEN at build',
+      optional: true,
+    });
+
+    auditRows!.replaceChildren(...checks.map(row));
+    const required = checks.filter((check) => !check.optional);
+    const failed = required.filter((check) => !check.ok).length;
+    auditStatus!.textContent = failed
+      ? `${failed} of ${required.length} checks failing`
+      : `all ${required.length} checks pass`;
+    auditFoot!.textContent = csp ? `${hashCount} script hashes trusted by the policy.` : '';
+  }
+
+  const formatBytes = (bytes: number) => {
+    if (!bytes) return '0 B';
+    const units = ['B', 'KB', 'MB'];
+    const index = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+    return `${(bytes / 1024 ** index).toFixed(index === 0 ? 0 : 1)} ${units[index]}`;
+  };
+
+  // D1 stores "YYYY-MM-DD HH:MM:SS"; keep the date and the minute, not the seconds.
+  const formatDate = (value: string | null) => (value ? value.replace(' ', ' · ').slice(0, 17) : '—');
+
+  interface Status {
+    config: Record<string, boolean>;
+    data: {
+      messages: number;
+      messagesLast7: number;
+      latestMessageAt: string | null;
+      edits: number;
+      images: number;
+      imageBytes: number;
+      failedSignIns24h: number;
+    };
+    traffic: null | {
+      today: number;
+      week: number;
+      total: number;
+      top: { path: string; hits: number }[];
+      days: { day: string; hits: number }[];
+    };
+  }
+
+  function renderStatus(status: Status) {
+    const data = status.data;
+    dataFigures!.replaceChildren(
+      figure('Messages', String(data.messages), `${data.messagesLast7} in the last 7 days`),
+      figure('Latest message', formatDate(data.latestMessageAt)),
+      figure('Content overrides', String(data.edits)),
+      figure('Uploaded pictures', String(data.images), formatBytes(data.imageBytes)),
+      figure('Failed sign-ins', String(data.failedSignIns24h), 'last 24 hours'),
+      figure('Session secret', status.config.adminSessionSecret ? 'set' : 'derived from password'),
+    );
+    dataFoot!.textContent = `Contact salt ${status.config.contactSalt ? 'set' : 'missing'} · alert webhook ${
+      status.config.contactAlert ? 'set' : 'missing'
+    }`;
+
+    if (!status.traffic) {
+      trafficFigures!.replaceChildren(figure('Views', 'unavailable', 'run npm run analytics:schema'));
+      trafficTop!.replaceChildren();
+      trafficFoot!.textContent = '';
+    } else {
+      const { today, week, total, top, days } = status.traffic;
+      trafficFigures!.replaceChildren(
+        figure('Views today', String(today)),
+        figure('Last 7 days', String(week)),
+        figure('All time', String(total)),
+      );
+      trafficTop!.replaceChildren(
+        ...[...top].map((entry) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = '<td class="mark">·</td><th scope="row"></th><td class="detail mono"></td>';
+          tr.querySelector('th')!.textContent = entry.path;
+          tr.querySelector('.detail')!.textContent = `${entry.hits} views`;
+          return tr;
+        }),
+      );
+      trafficFoot!.textContent = days.length
+        ? days.map((entry) => `${entry.day.slice(5)}: ${entry.hits}`).join('  ·  ')
+        : 'No views recorded yet — open a page in another tab, then reload.';
+    }
+
+    dataPanel!.hidden = false;
+    trafficPanel!.hidden = false;
+  }
+
+  async function loadStatus() {
+    const response = await fetch('/api/admin/status', { cache: 'no-store' });
+    if (response.status === 401) {
+      login!.hidden = false;
+      trafficPanel!.hidden = true;
+      dataPanel!.hidden = true;
+      return;
+    }
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      out!.textContent = body.error || 'The status endpoint is unavailable.';
+      return;
+    }
+    out!.textContent = '';
+    login!.hidden = true;
+    renderStatus(await response.json());
+  }
+
+  async function start() {
+    await auditHeaders();
+
+    const session = await fetch('/api/admin/session', { cache: 'no-store' })
+      .then((response) => response.json())
+      .catch(() => null);
+
+    if (!session?.configured) {
+      out!.textContent =
+        'Set ADMIN_PASSWORD on this deployment to unlock traffic and data: wrangler pages secret put ADMIN_PASSWORD --project-name ethanking';
+      return;
+    }
+    await loadStatus();
+  }
+
+  login?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const password = new FormData(login).get('password');
+    loginStatus!.textContent = 'Signing in…';
+    const response = await fetch('/api/admin/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password }),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      loginStatus!.textContent = body.error || 'That password did not work.';
+      return;
+    }
+    loginStatus!.textContent = '';
+    await loadStatus();
+  });
+
+  start();
+</script>
+
+<style>
+  .status-page {
+    display: grid;
+    gap: clamp(26px, 4vw, 44px);
+    padding-bottom: clamp(60px, 8vw, 120px);
+  }
+
+  .panel {
+    border-top: 1px solid var(--rule);
+    padding-top: 18px;
+  }
+
+  .panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 18px;
+    margin-bottom: 18px;
+  }
+
+  .panel-head h2 {
+    font-size: 11px;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--ink);
+    font-weight: 400;
+  }
+
+  .panel-note,
+  .panel-foot {
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  .checks {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+
+  .checks tr + tr {
+    border-top: 1px solid var(--rule);
+  }
+
+  .checks th,
+  .checks td {
+    text-align: left;
+    padding: 9px 12px 9px 0;
+    font-weight: 400;
+    vertical-align: baseline;
+  }
+
+  .checks th {
+    width: 42%;
+  }
+
+  .checks .mark {
+    width: 58px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .checks .mark.ok {
+    color: #2f6b46;
+  }
+
+  .checks .mark.bad {
+    color: var(--accent);
+  }
+
+  .checks .detail {
+    font-size: 11px;
+    color: var(--muted);
+    /* .mono uppercases; header values and URLs must keep their real casing. */
+    text-transform: none;
+    letter-spacing: 0.02em;
+  }
+
+  .checks .mark.warn {
+    color: var(--muted);
+  }
+
+  .figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 18px;
+    margin-bottom: 22px;
+  }
+
+  .figure dd {
+    font-family: var(--font-display);
+    font-size: clamp(1.6rem, 3vw, 2.1rem);
+    line-height: 1.1;
+  }
+
+  .figure-note {
+    display: block;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .panel-foot {
+    margin-top: 12px;
+  }
+
+  .login {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px;
+  }
+
+  .login-field {
+    display: grid;
+    gap: 6px;
+    flex: 1 1 240px;
+  }
+
+  .login input {
+    font: inherit;
+    padding: 10px 12px;
+    border: 1px solid var(--rule);
+    background: var(--paper-2);
+    color: var(--ink);
+  }
+
+  .login-foot {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .status-out,
+  .status-note {
+    color: var(--muted);
+    font-size: 11px;
+    max-width: 74ch;
+  }
+
+  .status-out:empty {
+    display: none;
+  }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.95em;
+  }
+</style>
